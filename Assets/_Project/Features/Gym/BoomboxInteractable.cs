@@ -164,7 +164,7 @@ namespace Dormitory7.Features.Gym
                     _rowAccentBars[i].enabled = isActive;
                 if (i < _rowLabels.Count && _rowLabels[i] != null)
                 {
-                    string prefix = isActive ? $"▶  [{i + 1}]  " : $"     [{i + 1}]  ";
+                    string prefix = isActive ? $">  [{i + 1}]  " : $"    [{i + 1}]  ";
                     _rowLabels[i].text = prefix + GetTrackTitle(i);
                     _rowLabels[i].color = isActive ? Color.white : new Color(0.86f, 0.86f, 0.90f, 1f);
                 }
@@ -208,7 +208,7 @@ namespace Dormitory7.Features.Gym
             cardOutline.effectColor = new Color(AccentPink.r, AccentPink.g, AccentPink.b, 0.45f);
             cardOutline.effectDistance = new Vector2(2f, -2f);
 
-            float cardHeight = 215f + tracks.Count * 68f;
+            float cardHeight = 250f + tracks.Count * 66f;
             RectTransform cardRt = card.GetComponent<RectTransform>();
             cardRt.sizeDelta = new Vector2(620f, cardHeight);
             cardRt.anchoredPosition = Vector2.zero;
@@ -236,17 +236,20 @@ namespace Dormitory7.Features.Gym
             VerticalLayoutGroup layout = content.GetComponent<VerticalLayoutGroup>();
             layout.spacing = 10f;
             layout.childControlWidth = true;
-            layout.childControlHeight = false;
+            layout.childControlHeight = true;
             layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
 
-            CreateLabel(content.transform, "БУМБОКС  •  ПЛЕЙЛИСТ", 28, font, TextAlignmentOptions.Left, 36f, Color.white, FontStyles.Bold);
+            CreateLabel(content.transform, "БУМБОКС  -  ПЛЕЙЛИСТ", 28, font, TextAlignmentOptions.Left, 38f, Color.white, FontStyles.Bold);
             _nowPlayingLabel = CreateLabel(content.transform, "", 18, font, TextAlignmentOptions.Left, 24f, AccentSoftPink);
 
             // Divider
             GameObject div = new GameObject("Divider", typeof(RectTransform), typeof(Image), typeof(LayoutElement));
             div.transform.SetParent(content.transform, false);
             div.GetComponent<Image>().color = DividerColor;
-            div.GetComponent<LayoutElement>().preferredHeight = 2f;
+            LayoutElement divLe = div.GetComponent<LayoutElement>();
+            divLe.preferredHeight = 2f;
+            divLe.minHeight = 2f;
 
             _rowBackgrounds.Clear();
             _rowAccentBars.Clear();
