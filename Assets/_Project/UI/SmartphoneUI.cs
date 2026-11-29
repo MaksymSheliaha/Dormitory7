@@ -25,30 +25,6 @@ namespace Dormitory7.UI
 
         public bool IsOpen => phoneOverlayRoot != null && phoneOverlayRoot.activeSelf;
 
-        public void Bind(
-            GameStateManager stateMgr,
-            DayTimeController dayTime,
-            DormStatsManager stats,
-            QuestManager quests,
-            GameObject root,
-            TextMeshProUGUI statusBar,
-            TextMeshProUGUI statsText,
-            TextMeshProUGUI questsText,
-            TextMeshProUGUI chatText,
-            Button closeBtn)
-        {
-            gameStateManager = stateMgr;
-            dayTimeController = dayTime;
-            statsManager = stats;
-            questManager = quests;
-            phoneOverlayRoot = root;
-            statusBarText = statusBar;
-            statsSummaryText = statsText;
-            questsBodyText = questsText;
-            floorChatBodyText = chatText;
-            closeButton = closeBtn;
-        }
-
         private void Awake()
         {
             if (gameStateManager == null) gameStateManager = FindAnyObjectByType<GameStateManager>();

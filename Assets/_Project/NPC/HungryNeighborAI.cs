@@ -37,8 +37,6 @@ namespace Dormitory7.NPC
 
         public NeighborState State { get; private set; } = NeighborState.Roaming;
         public string NeighborName => neighborName;
-        public bool IsCarryingPan => _stolenPan != null;
-        public WorldItem CarriedPan => _stolenPan;
         public int SpawnedMessCount { get; private set; }
         public int BarterCompletedCount { get; private set; }
 
@@ -48,8 +46,6 @@ namespace Dormitory7.NPC
                 : null;
 
         public event Action<HungryNeighborAI, WorldItem> OnPanStolen;
-        public event Action<HungryNeighborAI, WorldItem> OnPanReturned;
-        public event Action<HungryNeighborAI, ItemDefinition> OnBarterCompleted;
 
         private int _barterIndex;
 
@@ -66,34 +62,6 @@ namespace Dormitory7.NPC
         private static readonly Color RoamColor = new Color(0.84f, 0.88f, 0.72f, 1f);
         private static readonly Color ThiefColor = new Color(0.98f, 0.56f, 0.18f, 1f);
         private static readonly Color FleeColor = new Color(0.95f, 0.30f, 0.28f, 1f);
-
-        public void ConfigureBarterRewards(ItemDefinition[] rewards)
-        {
-            barterRewards = rewards;
-            _barterIndex = 0;
-        }
-
-        public void Configure(
-            BalanceConfig config,
-            DormStatsManager stats,
-            string displayName,
-            NpcZone home,
-            NpcZone kitchen,
-            NpcZone washroom,
-            Transform handAnchor,
-            TextMeshPro label,
-            GameObject litterPrefab)
-        {
-            balanceConfig = config;
-            statsManager = stats;
-            neighborName = displayName;
-            homeZone = home;
-            preferredKitchenZone = kitchen;
-            preferredWashroomZone = washroom;
-            carryAnchor = handAnchor;
-            overheadLabel = label;
-            messPrefab = litterPrefab;
-        }
 
         protected override void Awake()
         {
@@ -369,7 +337,6 @@ namespace Dormitory7.NPC
                 WorldItem returned = DropStolenPanAtFeet();
                 float bonus = balanceConfig != null ? balanceConfig.neighborReclaimRespectBonus : 4f;
                 statsManager?.ModifyRespect(bonus);
-                OnPanReturned?.Invoke(this, returned);
                 HudController.Instance?.ShowToast(
                     $"Влучно! {neighborName} кинув сковорідку й чкурнув! (+{Mathf.RoundToInt(bonus)} Респекту)");
             }
@@ -463,7 +430,6 @@ namespace Dormitory7.NPC
 
                     float bonus = balanceConfig != null ? balanceConfig.neighborReclaimRespectBonus : 4f;
                     statsManager?.ModifyRespect(bonus);
-                    OnPanReturned?.Invoke(this, pan);
                     HudController.Instance?.ShowToast(
                         $"{neighborName} злякався вашого авторитету і повернув сковорідку! (+{Mathf.RoundToInt(bonus)} Респекту)");
 
@@ -507,7 +473,6 @@ namespace Dormitory7.NPC
                     float bonus = balanceConfig != null ? balanceConfig.barterRespectBonus : 2f;
                     statsManager?.ModifyRespect(bonus);
                     AudioManager.Instance?.PlayQuestChime();
-                    OnBarterCompleted?.Invoke(this, offer);
 
                     HudController.Instance?.ShowToast(
                         $"БАРТЕР із {neighborName}: Мотлох → «{offer.displayName}»! (+{Mathf.RoundToInt(bonus)} Респекту)");

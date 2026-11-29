@@ -45,8 +45,6 @@ namespace Dormitory7.Features.Repairs
         public bool IsYeastFoamSabotaged { get; private set; }
 
         public static event Action<RepairableHazard, bool> OnAnyHazardRepaired;
-        public static event Action<RepairableHazard> OnAnyYeastSabotage;
-        public event Action<RepairableHazard, HazardState> OnHazardStateChanged;
 
         private DormStatsManager _stats;
         private PlayerContext _activeRepairCtx;
@@ -59,16 +57,6 @@ namespace Dormitory7.Features.Repairs
 
         private InputAction _qteHitAction;
         private InputAction _qteCancelAction;
-
-        public void Configure(BalanceConfig config, HazardType type, bool brokenInitially, GameObject brokenVis, GameObject tapeVis, Light[] lights = null)
-        {
-            balanceConfig = config;
-            hazardType = type;
-            startBroken = brokenInitially;
-            brokenEffectVisual = brokenVis;
-            tempTapeVisual = tapeVis;
-            affectedLights = lights;
-        }
 
         private void Awake()
         {
@@ -238,7 +226,6 @@ namespace Dormitory7.Features.Repairs
             AudioManager.Instance?.PlayWrenchRepair(transform.position);
             HudController.Instance?.ShowToast(
                 $"САБОТАЖ ДРІЖДЖАМИ! Пінна аварія відволікла Зінаїду Петрівну в це крило (+{Mathf.RoundToInt(trashSpike)}% Трешу)!");
-            OnAnyYeastSabotage?.Invoke(this);
         }
 
         private void OnCollisionEnter(Collision collision)
@@ -274,7 +261,6 @@ namespace Dormitory7.Features.Repairs
 
             UpdateAffectedLights(dimmed: showBroken && hazardType == HazardType.ElectricalPanelTrip);
             UpdateHazardLoopAudio();
-            OnHazardStateChanged?.Invoke(this, newState);
         }
 
         private void UpdateAffectedLights(bool dimmed)

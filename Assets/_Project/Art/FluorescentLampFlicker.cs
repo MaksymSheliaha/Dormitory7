@@ -20,14 +20,6 @@ namespace Dormitory7.Art
         private MaterialPropertyBlock _mpb;
         private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
 
-        public void Configure(Light lightComp, Renderer tubeRenderer, float minSteady = 3.5f, float maxSteady = 8.5f)
-        {
-            targetLight = lightComp;
-            emissiveTubeRenderer = tubeRenderer;
-            minSteadySeconds = minSteady;
-            maxSteadySeconds = maxSteady;
-        }
-
         private void Awake()
         {
             if (targetLight == null)

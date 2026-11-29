@@ -57,12 +57,6 @@ namespace Dormitory7.Core
 
         private int _lastReportedMinute = -1;
 
-        public void SetReferences(BalanceConfig config, DormStatsManager stats)
-        {
-            balanceConfig = config;
-            statsManager = stats;
-        }
-
         private void Awake()
         {
             if (balanceConfig == null)
@@ -160,37 +154,6 @@ namespace Dormitory7.Core
             OnDayAdvanced?.Invoke(CurrentDay, summary);
             OnDaySummaryReady?.Invoke(finishedDay, CurrentDay, endNote);
         }
-
-#if UNITY_EDITOR
-        public void SetDayForTesting(int day, float hour = 8f)
-        {
-            if (balanceConfig == null) return;
-            CurrentDay = Mathf.Clamp(day, 1, balanceConfig.daysInWeek);
-            CurrentHour = Mathf.Clamp(hour, 0f, 23.98f);
-            IsCurfewWarningTriggered = CurrentHour >= balanceConfig.curfewWarningHour;
-            IsCurfewActive = CurrentHour >= balanceConfig.curfewHour;
-            IsWeekCompleted = false;
-            _lastReportedMinute = -1;
-            BroadcastTimeIfChanged(force: true);
-            OnDayAdvanced?.Invoke(CurrentDay, $"День {CurrentDay} — {CurrentDayFullName}.");
-        }
-
-        public void SetHourForTesting(float hour)
-        {
-            CurrentHour = Mathf.Clamp(hour, 0f, 23.98f);
-            if (!IsCurfewWarningTriggered && balanceConfig != null && CurrentHour >= balanceConfig.curfewWarningHour)
-            {
-                IsCurfewWarningTriggered = true;
-                OnCurfewWarning?.Invoke();
-            }
-            if (!IsCurfewActive && balanceConfig != null && CurrentHour >= balanceConfig.curfewHour)
-            {
-                IsCurfewActive = true;
-                OnCurfewStarted?.Invoke();
-            }
-            BroadcastTimeIfChanged(force: true);
-        }
-#endif
 
         private void BroadcastTimeIfChanged(bool force)
         {

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Dormitory7.Data;
 using UnityEngine;
 
@@ -7,6 +8,8 @@ namespace Dormitory7.Interaction
     [RequireComponent(typeof(Rigidbody))]
     public class WorldItem : MonoBehaviour, IInteractable
     {
+        public static readonly List<WorldItem> AllWorldItems = new List<WorldItem>();
+
         [SerializeField] private ItemDefinition definition;
         [SerializeField] private Renderer[] tintRenderers;
         [SerializeField] private bool startCoolingOnlyAfterPickup = true;
@@ -18,15 +21,29 @@ namespace Dormitory7.Interaction
         private bool _isHeld;
 
         public ItemDefinition Definition => definition;
+        public Rigidbody Body => _rb;
         public bool IsHeld => _isHeld;
         public bool IsCooling => definition != null && definition.IsHot && _hasStartedCooling && _coolingTimer > 0f;
         public float RemainingCoolingTime => _coolingTimer;
 
         public event Action<WorldItem, ItemDefinition> OnItemCooled;
 
+        private void OnEnable()
+        {
+            if (!AllWorldItems.Contains(this))
+                AllWorldItems.Add(this);
+        }
+
+        private void OnDisable()
+        {
+            AllWorldItems.Remove(this);
+        }
+
         private void Awake()
         {
             _rb = GetComponent<Rigidbody>();
+            if (_rb != null && !_rb.isKinematic)
+                _rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
             _colliders = GetComponentsInChildren<Collider>(true);
 
             if (tintRenderers == null || tintRenderers.Length == 0)
@@ -152,6 +169,7 @@ namespace Dormitory7.Interaction
             if (_rb != null)
             {
                 _rb.isKinematic = false;
+                _rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
                 _rb.detectCollisions = true;
                 _rb.linearVelocity = linearVel;
                 _rb.angularVelocity = angularVel;

@@ -49,22 +49,6 @@ namespace Dormitory7.Features.Cockroaches
         private Light[] _cachedLights;
         private bool[] _lightWasOn;
 
-        public void Configure(
-            BalanceConfig config,
-            ItemDefinition corpseItem,
-            Transform body,
-            Transform antL,
-            Transform antR,
-            GameObject splat)
-        {
-            balanceConfig = config;
-            deadCockroachItem = corpseItem;
-            bodyVisual = body;
-            antennaLeft = antL;
-            antennaRight = antR;
-            greenSplatVisual = splat;
-        }
-
         private void Awake()
         {
             if (balanceConfig == null)
@@ -254,21 +238,20 @@ namespace Dormitory7.Features.Cockroaches
 
         private void MoveWithWallAvoidance(float speed)
         {
-            Vector3 origin = transform.position + Vector3.up * 0.08f;
-            float checkDist = 0.42f;
+            Vector3 origin = transform.position + Vector3.up * 0.12f;
+            float checkDist = 0.36f;
+            const float probeRadius = 0.09f;
             bool blocked = false;
             Vector3 bounceNormal = -_moveDir;
 
-            if (Physics.Raycast(origin, _moveDir, out RaycastHit hit, checkDist, ~0, QueryTriggerInteraction.Ignore))
+            if (TrySphereCastObstacle(origin, probeRadius, _moveDir, checkDist, out RaycastHit hit))
             {
-                if (hit.collider != null && !hit.collider.transform.IsChildOf(transform))
-                {
-                    blocked = true;
-                    bounceNormal = hit.normal;
-                }
+                blocked = true;
+                bounceNormal = hit.normal;
             }
 
-            Vector3 stepDelta = _moveDir * (speed * Time.deltaTime);
+            float stepDist = speed * Time.deltaTime;
+            Vector3 stepDelta = _moveDir * stepDist;
             Vector3 nextPos = transform.position + stepDelta;
 
             // Floor & cliff/stairwell drop-off check so cockroaches never scurry into mid-air over stairs!
@@ -288,13 +271,35 @@ namespace Dormitory7.Features.Cockroaches
 
             if (blocked)
             {
-                Vector3 reflected = Vector3.Reflect(_moveDir, bounceNormal);
-                reflected.y = 0f;
-                _moveDir = reflected.sqrMagnitude > 0.01f
-                    ? (Quaternion.Euler(0f, Random.Range(-35f, 35f), 0f) * reflected.normalized)
-                    : (Quaternion.Euler(0f, Random.Range(120f, 240f), 0f) * _moveDir);
+                Vector3 normal = bounceNormal;
+                normal.y = 0f;
+                if (normal.sqrMagnitude > 0.001f)
+                {
+                    normal.Normalize();
+                    Vector3 reflected = Vector3.Reflect(_moveDir, normal);
+                    reflected.y = 0f;
+                    if (reflected.sqrMagnitude > 0.01f)
+                    {
+                        Vector3 candidate = Quaternion.Euler(0f, Random.Range(-35f, 35f), 0f) * reflected.normalized;
+                        _moveDir = Vector3.Dot(candidate, normal) > 0.1f ? candidate : normal;
+                    }
+                    else
+                    {
+                        _moveDir = normal;
+                    }
+                }
+                else
+                {
+                    _moveDir = Quaternion.Euler(0f, Random.Range(120f, 240f), 0f) * _moveDir;
+                }
                 _moveDir.y = 0f;
                 _moveDir.Normalize();
+            }
+            else if (TrySphereCastObstacle(origin, probeRadius * 0.85f, _moveDir, stepDist + 0.06f, out RaycastHit stepHit))
+            {
+                Vector3 pushOut = stepHit.normal;
+                pushOut.y = 0f;
+                _moveDir = pushOut.sqrMagnitude > 0.001f ? pushOut.normalized : -_moveDir;
             }
             else
             {
@@ -318,6 +323,24 @@ namespace Dormitory7.Features.Cockroaches
                 Quaternion targetRot = Quaternion.LookRotation(_moveDir, Vector3.up);
                 transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, Time.deltaTime * 14f);
             }
+        }
+
+        private bool TrySphereCastObstacle(Vector3 origin, float radius, Vector3 dir, float maxDist, out RaycastHit closestHit)
+        {
+            RaycastHit[] hits = Physics.SphereCastAll(origin, radius, dir, maxDist, ~0, QueryTriggerInteraction.Ignore);
+            closestHit = default;
+            if (hits == null || hits.Length == 0) return false;
+
+            Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            for (int i = 0; i < hits.Length; i++)
+            {
+                Collider c = hits[i].collider;
+                if (c == null || c.transform.IsChildOf(transform)) continue;
+                if (_playerTransform != null && c.transform.IsChildOf(_playerTransform)) continue;
+                closestHit = hits[i];
+                return true;
+            }
+            return false;
         }
 
         private bool TrySampleFloor(Vector3 probeOrigin, out RaycastHit bestHit)

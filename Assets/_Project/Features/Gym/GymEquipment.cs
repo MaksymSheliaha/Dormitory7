@@ -62,13 +62,6 @@ namespace Dormitory7.Features.Gym
         private InputAction _pushAction;
         private InputAction _cancelAction;
 
-        public void Configure(BalanceConfig config, GymStationType type, Transform animBar = null)
-        {
-            balanceConfig = config;
-            stationType = type;
-            animatedBarTransform = animBar;
-        }
-
         private void Awake()
         {
             if (balanceConfig == null)

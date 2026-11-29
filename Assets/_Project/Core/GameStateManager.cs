@@ -71,12 +71,6 @@ namespace Dormitory7.Core
                 _activeQteCancelHandler = null;
         }
 
-        public void SetReferences(DormStatsManager stats, DayTimeController dayTime)
-        {
-            statsManager = stats;
-            dayTimeController = dayTime;
-        }
-
         public void SetMasterVolume(float volume)
         {
             float clamped = Mathf.Clamp01(volume);

@@ -23,7 +23,6 @@ namespace Dormitory7.Features.Quests
         public bool IsCompleted;
 
         public int TargetCount => Definition != null ? Mathf.Max(1, Definition.targetCount) : 1;
-        public float NormalizedProgress => Mathf.Clamp01((float)CurrentCount / TargetCount);
 
         public QuestProgress(QuestDefinition def)
         {
@@ -61,12 +60,6 @@ namespace Dormitory7.Features.Quests
         [SerializeField] private GameObject emergencyMivinaPrefab;
         [SerializeField] private ItemDefinition emergencyBlueTapeDef;
 
-        public void ConfigureEmergencySupplies(GameObject mivinaPrefab, ItemDefinition blueTapeDef)
-        {
-            emergencyMivinaPrefab = mivinaPrefab;
-            emergencyBlueTapeDef = blueTapeDef;
-        }
-
         public IReadOnlyList<QuestProgress> ActiveQuests => _activeQuests;
         public IReadOnlyList<FloorChatMessage> FloorChat => _chatMessages;
         public int UnreadChatCount { get; private set; }
@@ -88,24 +81,6 @@ namespace Dormitory7.Features.Quests
         private List<string> _snapshotMissedTitles = new List<string>();
         private int _snapshotCompletedCount;
         private int _snapshotTotalCount;
-
-        public void ConfigureCatalog(
-            List<QuestDefinition> dailies,
-            List<QuestDefinition> weeklies,
-            QuestDefinition climax,
-            DayTimeController dayTime,
-            DormStatsManager stats,
-            HazardDirector hazards,
-            GymBossAI boss)
-        {
-            dailyQuestPool = dailies ?? new List<QuestDefinition>();
-            weeklyStepQuests = weeklies ?? new List<QuestDefinition>();
-            fridayClimaxQuest = climax;
-            dayTimeController = dayTime;
-            statsManager = stats;
-            hazardDirector = hazards;
-            gymBoss = boss;
-        }
 
         private void Awake()
         {

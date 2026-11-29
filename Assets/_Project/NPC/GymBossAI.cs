@@ -52,7 +52,6 @@ namespace Dormitory7.NPC
         public int GiftsGivenToday { get; private set; }
         public bool HasCompletedFridayChallenge { get; private set; }
         public bool IsArmWrestlingActive { get; private set; }
-        public bool IsPlayingInteractionAnim => _isPlayingInteractionAnim;
         public float ArmWrestleMeter { get; private set; } // 0 = Boss wins, 0.5 = center, 1 = Player wins
         public int LastArmWrestleDay { get; private set; } = -10;
 
@@ -74,11 +73,9 @@ namespace Dormitory7.NPC
             CurrentSlot == GymBossScheduleSlot.MorningShower ||
             CurrentSlot == GymBossScheduleSlot.MorningWashroom;
 
-        public event Action<GymBossMood> OnMoodChanged;
         public event Action<bool, float> OnPlayerGreeted;
         public event Action<ItemDefinition, float> OnGiftReceived;
         public event Action OnFridayChallengeWon;
-        public event Action<bool> OnArmWrestleFinished;
 
         private bool _scheduleInitialized;
         private bool _isPlayingInteractionAnim;
@@ -131,18 +128,6 @@ namespace Dormitory7.NPC
         private static readonly Color MoodNeutralColor = new Color(0.85f, 0.78f, 0.45f, 1f);
         private static readonly Color MoodPleasedColor = new Color(0.28f, 0.82f, 0.38f, 1f);
         private static readonly Color MoodAngryColor = new Color(0.88f, 0.22f, 0.18f, 1f);
-
-        public void Configure(
-            BalanceConfig config,
-            DormStatsManager stats,
-            Renderer moodRenderer,
-            TextMeshPro label)
-        {
-            balanceConfig = config;
-            statsManager = stats;
-            moodIndicatorRenderer = moodRenderer;
-            overheadLabel = label;
-        }
 
         protected override void Awake()
         {
@@ -393,7 +378,6 @@ namespace Dormitory7.NPC
             }
             Mood = newMood;
             UpdateMoodVisuals();
-            OnMoodChanged?.Invoke(Mood);
         }
 
         private void TriggerFlex() => TriggerAnimator(FlexHash);
@@ -685,7 +669,6 @@ namespace Dormitory7.NPC
                     $"Бос поклав твою руку! (-{Mathf.RoundToInt(loseEnergy)}% Енергії, -{Mathf.RoundToInt(loseResp)} Респекту). Підкачай Силу на штанзі!");
             }
 
-            OnArmWrestleFinished?.Invoke(playerWon);
         }
 
         private void StopArmWrestleCleanly(bool resumeSchedule = true)

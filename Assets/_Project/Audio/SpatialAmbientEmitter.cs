@@ -12,15 +12,6 @@ namespace Dormitory7.Audio
 
         private AudioSource _source;
 
-        public void Configure(AudioClip clip, float vol, float minDist, float maxDist)
-        {
-            ambientClip = clip;
-            volume = vol;
-            minDistance = minDist;
-            maxDistance = maxDist;
-            ApplyToSource();
-        }
-
         private void Awake()
         {
             _source = GetComponent<AudioSource>();

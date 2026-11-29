@@ -38,7 +38,6 @@ namespace Dormitory7.NPC
         public KomendantState State { get; private set; } = KomendantState.Waiting;
         public int BribesUsedThisWeek { get; private set; }
         public float DangerLevel { get; private set; }
-        public bool IsPatrolActive => State != KomendantState.Waiting;
         public bool HasCheckedRoom104ThisPatrol { get; private set; }
         public bool IsFridayClimax => dayTimeController != null && dayTimeController.CurrentDay >= 5;
 
@@ -58,7 +57,6 @@ namespace Dormitory7.NPC
             BribesUsedThisWeek < (balanceConfig != null ? balanceConfig.komendantWeeklyBribeLimit : 1);
 
         public event Action<KomendantState> OnStateChanged;
-        public event Action<string> OnReprimandIssued;
 
         private FirstPersonController _playerController;
         private QuickInventory _playerInventory;
@@ -83,22 +81,6 @@ namespace Dormitory7.NPC
         private static readonly Color InvestigateColor = new Color(1.0f, 0.55f, 0.16f, 1f);
         private static readonly Color ChaseColor = new Color(0.95f, 0.20f, 0.18f, 1f);
         private static readonly Color BribeColor = new Color(0.45f, 0.90f, 0.55f, 1f);
-
-        public void Configure(
-            BalanceConfig config,
-            DormStatsManager stats,
-            Light flashlight,
-            Transform eye,
-            TextMeshPro label,
-            LightSwitchInteractable room104Switch)
-        {
-            balanceConfig = config;
-            statsManager = stats;
-            flashlightSpot = flashlight;
-            eyePoint = eye;
-            overheadLabel = label;
-            room104LightSwitch = room104Switch;
-        }
 
         protected override void Awake()
         {
@@ -602,7 +584,6 @@ namespace Dormitory7.NPC
             SetState(KomendantState.Reprimanding);
             StopMovement();
 
-            OnReprimandIssued?.Invoke(reason);
             statsManager?.AddReprimand(reason);
 
             if (statsManager != null && statsManager.IsGameOver)
