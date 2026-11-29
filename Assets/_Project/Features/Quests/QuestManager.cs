@@ -406,7 +406,7 @@ namespace Dormitory7.Features.Quests
             }
             if (!hasMivina && emergencyMivinaPrefab != null)
             {
-                var inst = Instantiate(emergencyMivinaPrefab, new Vector3(-10.10f, 0.90f, 4.40f), Quaternion.identity);
+                var inst = Instantiate(emergencyMivinaPrefab, new Vector3(7.55f, 0.90f, -3.25f), Quaternion.identity);
                 inst.name = "EmergencyMivina_Room104";
             }
 
@@ -427,12 +427,12 @@ namespace Dormitory7.Features.Quests
             if (!hasTape && emergencyBlueTapeDef != null)
             {
                 GameObject tapeGo = emergencyBlueTapeDef.worldPrefab != null
-                    ? Instantiate(emergencyBlueTapeDef.worldPrefab, new Vector3(-8.60f, 0.78f, 7.10f), Quaternion.identity)
+                    ? Instantiate(emergencyBlueTapeDef.worldPrefab, new Vector3(8.65f, 0.78f, -6.10f), Quaternion.identity)
                     : GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 tapeGo.name = "EmergencyBlueTape_Room104";
                 if (emergencyBlueTapeDef.worldPrefab == null)
                 {
-                    tapeGo.transform.position = new Vector3(-8.60f, 0.78f, 7.10f);
+                    tapeGo.transform.position = new Vector3(8.65f, 0.78f, -6.10f);
                     tapeGo.transform.localScale = new Vector3(0.11f, 0.04f, 0.11f);
                 }
                 if (tapeGo.GetComponent<Rigidbody>() == null)

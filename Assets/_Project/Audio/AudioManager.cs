@@ -50,6 +50,9 @@ namespace Dormitory7.Audio
         [Range(0f, 1f)] [SerializeField] private float musicBaseVolume = 0.34f;
         [Range(0f, 1f)] [SerializeField] private float sfxBaseVolume = 0.88f;
 
+        [Header("Music Zones")]
+        [SerializeField] private BoxCollider basementGymBoundsTrigger;
+
         public AudioClip AmbFluorescentHum => ambFluorescentHum;
         public AudioClip AmbWaterDrip => ambWaterDrip;
         public AudioClip AmbBasementPipes => ambBasementPipes;
@@ -215,12 +218,15 @@ namespace Dormitory7.Audio
             bool isPlaying = GameStateManager.Instance == null || GameStateManager.Instance.CurrentState == GameState.Playing;
             float menuDuck = isPlaying ? 1f : 0.42f;
 
-            // Player inside Basement Gym (x: +0.5..+14.5, y < -1.5, z < -10.2)
+            // Player inside Basement Gym (+Z side in basement: x: +9.5..+21.5, y < -1.5, z >= +1.6)
             bool inBasementGym = false;
             if (_playerTransform != null)
             {
                 Vector3 p = _playerTransform.position;
-                inBasementGym = p.y < -1.5f && p.x > 0.5f && p.z < -10.2f;
+                if (basementGymBoundsTrigger != null)
+                    inBasementGym = basementGymBoundsTrigger.bounds.Contains(p);
+                else
+                    inBasementGym = p.y < -1.5f && p.x >= 8.5f && p.x <= 22.5f && p.z >= 1.6f;
             }
 
             bool komendantChase = _komendant != null &&

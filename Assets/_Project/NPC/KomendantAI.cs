@@ -32,6 +32,8 @@ namespace Dormitory7.NPC
         [SerializeField] private Transform eyePoint;
         [SerializeField] private TextMeshPro overheadLabel;
         [SerializeField] private LightSwitchInteractable room104LightSwitch;
+        [SerializeField] private BoxCollider room104BoundsTrigger;
+        [SerializeField] private Transform room104SpawnPoint;
 
         public KomendantState State { get; private set; } = KomendantState.Waiting;
         public int BribesUsedThisWeek { get; private set; }
@@ -214,25 +216,26 @@ namespace Dormitory7.NPC
         private void AppendSanitaryZonesIfTriggered()
         {
             var hazards = FindObjectsByType<RepairableHazard>();
-            bool leftToiletTriggered = false;
-            bool rightToiletTriggered = false;
+            bool westWomenToiletTriggered = false;
+            bool eastMenToiletTriggered = false;
 
             for (int i = 0; i < hazards.Length; i++)
             {
                 var h = hazards[i];
                 if (h == null || !h.IsBroken || h.Type != HazardType.CloggedToilet) continue;
-                if (h.transform.position.x < 0f) leftToiletTriggered = true;
-                else rightToiletTriggered = true;
+                // West (X < 0) = Women's Toilet, East (X >= 0) = Men's Toilet
+                if (h.transform.position.x < 0f) westWomenToiletTriggered = true;
+                else eastMenToiletTriggered = true;
             }
 
-            if (leftToiletTriggered)
-            {
-                var wp = NpcWaypoint.GetFirstInZone(NpcZone.ToiletLeftMen);
-                if (wp != null && !_activeRoute.Contains(wp)) _activeRoute.Add(wp);
-            }
-            if (rightToiletTriggered)
+            if (westWomenToiletTriggered)
             {
                 var wp = NpcWaypoint.GetFirstInZone(NpcZone.ToiletRightWomen);
+                if (wp != null && !_activeRoute.Contains(wp)) _activeRoute.Add(wp);
+            }
+            if (eastMenToiletTriggered)
+            {
+                var wp = NpcWaypoint.GetFirstInZone(NpcZone.ToiletLeftMen);
                 if (wp != null && !_activeRoute.Contains(wp)) _activeRoute.Add(wp);
             }
         }
@@ -433,9 +436,11 @@ namespace Dormitory7.NPC
             return Mathf.Abs(_playerTransform.position.y - transform.position.y) < 1.8f;
         }
 
-        private static bool IsPositionInsideRoom104(Vector3 pos)
+        private bool IsPositionInsideRoom104(Vector3 pos)
         {
-            return pos.x >= -11.0f && pos.x <= -5.0f && pos.z >= 1.6f && pos.z <= 7.6f && pos.y >= -0.5f;
+            if (room104BoundsTrigger != null)
+                return room104BoundsTrigger.bounds.Contains(pos);
+            return pos.x >= 7.0f && pos.x <= 10.5f && pos.z >= -6.6f && pos.z <= -1.6f && pos.y >= -0.5f;
         }
 
         private void UpdateCurfewPatrol()
@@ -620,7 +625,9 @@ namespace Dormitory7.NPC
 
             var cc = _playerController.GetComponent<CharacterController>();
             if (cc != null) cc.enabled = false;
-            _playerController.transform.position = new Vector3(-7.8f, 0.05f, 4.4f);
+            _playerController.transform.position = room104SpawnPoint != null
+                ? room104SpawnPoint.position
+                : new Vector3(8.75f, 0.05f, -3.80f);
             if (cc != null) cc.enabled = true;
         }
 
