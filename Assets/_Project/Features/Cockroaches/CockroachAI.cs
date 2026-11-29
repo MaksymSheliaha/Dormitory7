@@ -256,27 +256,88 @@ namespace Dormitory7.Features.Cockroaches
         {
             Vector3 origin = transform.position + Vector3.up * 0.08f;
             float checkDist = 0.42f;
+            bool blocked = false;
+            Vector3 bounceNormal = -_moveDir;
+
             if (Physics.Raycast(origin, _moveDir, out RaycastHit hit, checkDist, ~0, QueryTriggerInteraction.Ignore))
             {
                 if (hit.collider != null && !hit.collider.transform.IsChildOf(transform))
                 {
-                    Vector3 reflected = Vector3.Reflect(_moveDir, hit.normal);
-                    reflected.y = 0f;
-                    _moveDir = reflected.sqrMagnitude > 0.01f
-                        ? (Quaternion.Euler(0f, Random.Range(-25f, 25f), 0f) * reflected.normalized)
-                        : -_moveDir;
+                    blocked = true;
+                    bounceNormal = hit.normal;
                 }
             }
 
-            Vector3 nextPos = transform.position + _moveDir * (speed * Time.deltaTime);
-            nextPos.y = _floorY;
-            transform.position = nextPos;
+            Vector3 stepDelta = _moveDir * (speed * Time.deltaTime);
+            Vector3 nextPos = transform.position + stepDelta;
+
+            // Floor & cliff/stairwell drop-off check so cockroaches never scurry into mid-air over stairs!
+            if (!blocked)
+            {
+                Vector3 aheadProbe = nextPos + _moveDir * 0.28f + Vector3.up * 0.30f;
+                bool hasAheadFloor = TrySampleFloor(aheadProbe, out RaycastHit aheadGround);
+                bool steepDropOrSlope = !hasAheadFloor ||
+                                        Mathf.Abs(aheadGround.point.y - _floorY) > 0.10f ||
+                                        aheadGround.normal.y < 0.95f;
+                if (steepDropOrSlope)
+                {
+                    blocked = true;
+                    bounceNormal = -_moveDir;
+                }
+            }
+
+            if (blocked)
+            {
+                Vector3 reflected = Vector3.Reflect(_moveDir, bounceNormal);
+                reflected.y = 0f;
+                _moveDir = reflected.sqrMagnitude > 0.01f
+                    ? (Quaternion.Euler(0f, Random.Range(-35f, 35f), 0f) * reflected.normalized)
+                    : (Quaternion.Euler(0f, Random.Range(120f, 240f), 0f) * _moveDir);
+                _moveDir.y = 0f;
+                _moveDir.Normalize();
+            }
+            else
+            {
+                if (TrySampleFloor(nextPos + Vector3.up * 0.30f, out RaycastHit currentGround) &&
+                    Mathf.Abs(currentGround.point.y - _floorY) <= 0.14f &&
+                    currentGround.normal.y >= 0.95f)
+                {
+                    nextPos.y = currentGround.point.y + 0.02f;
+                    transform.position = nextPos;
+                }
+                else
+                {
+                    _moveDir = Quaternion.Euler(0f, Random.Range(120f, 240f), 0f) * _moveDir;
+                    _moveDir.y = 0f;
+                    _moveDir.Normalize();
+                }
+            }
 
             if (_moveDir.sqrMagnitude > 0.001f)
             {
                 Quaternion targetRot = Quaternion.LookRotation(_moveDir, Vector3.up);
                 transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, Time.deltaTime * 14f);
             }
+        }
+
+        private bool TrySampleFloor(Vector3 probeOrigin, out RaycastHit bestHit)
+        {
+            var hits = Physics.RaycastAll(probeOrigin, Vector3.down, 0.55f, ~0, QueryTriggerInteraction.Ignore);
+            bestHit = default;
+            float bestDist = float.MaxValue;
+            bool found = false;
+            for (int i = 0; i < hits.Length; i++)
+            {
+                var col = hits[i].collider;
+                if (col == null || col.transform.IsChildOf(transform)) continue;
+                if (hits[i].distance < bestDist)
+                {
+                    bestDist = hits[i].distance;
+                    bestHit = hits[i];
+                    found = true;
+                }
+            }
+            return found;
         }
 
         private void UpdateAntennaeTremble()
