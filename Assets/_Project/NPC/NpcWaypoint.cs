@@ -28,27 +28,14 @@ namespace Dormitory7.NPC
     {
         public static readonly List<NpcWaypoint> AllWaypoints = new List<NpcWaypoint>();
 
-        [SerializeField] private string waypointId = "wp_default";
         [SerializeField] private NpcZone zone = NpcZone.CorridorCenter;
         [SerializeField] private int orderIndex = 0;
         [SerializeField] private float defaultWaitSeconds = 2.0f;
         [SerializeField] private bool isRestrictedSanitaryZone = false;
 
-        public string WaypointId => waypointId;
         public NpcZone Zone => zone;
-        public int OrderIndex => orderIndex;
         public float DefaultWaitSeconds => defaultWaitSeconds;
-        public bool IsRestrictedSanitaryZone => isRestrictedSanitaryZone;
         public Vector3 Position => transform.position;
-
-        public void Configure(string id, NpcZone targetZone, int order = 0, float waitSeconds = 2.0f, bool restrictedSanitary = false)
-        {
-            waypointId = id;
-            zone = targetZone;
-            orderIndex = order;
-            defaultWaitSeconds = waitSeconds;
-            isRestrictedSanitaryZone = restrictedSanitary;
-        }
 
         private void OnEnable()
         {
@@ -59,17 +46,6 @@ namespace Dormitory7.NPC
         private void OnDisable()
         {
             AllWaypoints.Remove(this);
-        }
-
-        public static NpcWaypoint FindById(string id)
-        {
-            if (string.IsNullOrEmpty(id)) return null;
-            for (int i = 0; i < AllWaypoints.Count; i++)
-            {
-                if (AllWaypoints[i] != null && AllWaypoints[i].waypointId == id)
-                    return AllWaypoints[i];
-            }
-            return null;
         }
 
         public static NpcWaypoint GetFirstInZone(NpcZone targetZone)
@@ -83,31 +59,6 @@ namespace Dormitory7.NPC
                     best = wp;
             }
             return best;
-        }
-
-        public static List<NpcWaypoint> FindAllInZone(NpcZone targetZone)
-        {
-            var list = new List<NpcWaypoint>();
-            for (int i = 0; i < AllWaypoints.Count; i++)
-            {
-                if (AllWaypoints[i] != null && AllWaypoints[i].zone == targetZone)
-                    list.Add(AllWaypoints[i]);
-            }
-            list.Sort((a, b) => a.orderIndex.CompareTo(b.orderIndex));
-            return list;
-        }
-
-        public static List<NpcWaypoint> BuildRouteFromZones(params NpcZone[] zones)
-        {
-            var route = new List<NpcWaypoint>();
-            if (zones == null) return route;
-            for (int i = 0; i < zones.Length; i++)
-            {
-                var wp = GetFirstInZone(zones[i]);
-                if (wp != null)
-                    route.Add(wp);
-            }
-            return route;
         }
 
         private void OnDrawGizmos()

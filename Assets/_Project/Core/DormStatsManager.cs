@@ -32,14 +32,6 @@ namespace Dormitory7.Core
         public bool IsGameOver { get; private set; }
         public GameOverReason LastGameOverReason { get; private set; }
 
-        public float EnergyNormalized => balanceConfig != null && balanceConfig.maxEnergy > 0f
-            ? Mathf.Clamp01(Energy / balanceConfig.maxEnergy)
-            : 0f;
-
-        public float TrashNormalized => balanceConfig != null && balanceConfig.maxTrash > 0f
-            ? Mathf.Clamp01(Trash / balanceConfig.maxTrash)
-            : 0f;
-
         public bool IsLowEnergy => balanceConfig != null && Energy < balanceConfig.lowEnergyWarningThreshold;
         public bool CanTrainInGym => balanceConfig != null && Energy >= balanceConfig.gymMinEnergyThreshold;
 
@@ -54,11 +46,6 @@ namespace Dormitory7.Core
         private float _exhaustionTimer;
         private bool _exhaustionWarningShown;
         private DayTimeController _dayTime;
-
-        public void SetConfig(BalanceConfig config)
-        {
-            balanceConfig = config;
-        }
 
         private void Awake()
         {

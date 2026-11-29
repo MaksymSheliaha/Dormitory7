@@ -19,8 +19,6 @@ namespace Dormitory7.Player
         [SerializeField] private DormStatsManager statsManager;
         [SerializeField] private Material fallbackUrpItemMaterial;
 
-        public void SetFallbackMaterial(Material mat) => fallbackUrpItemMaterial = mat;
-
         private readonly WorldItem[] _slots = new WorldItem[SlotCount];
         private int _activeSlotIndex;
         private WorldItem _carriedTwoHandedItem;
@@ -43,45 +41,20 @@ namespace Dormitory7.Player
         public int ActiveSlotIndex => _activeSlotIndex;
         public bool IsCarryingTwoHanded => _carriedTwoHandedItem != null;
         public WorldItem CarriedTwoHandedItem => _carriedTwoHandedItem;
-        public bool IsUsingActiveItem => _isHoldingUse;
         public BalanceConfig Config => balanceConfig;
         public Transform CameraTransform => cameraTransform;
 
         public event Action OnInventoryChanged;
-        public event Action<int> OnActiveSlotChanged;
-        public event Action<WorldItem> OnItemUsed;
         public event Action<WorldItem> OnItemUseStarted;
         public event Action<WorldItem, float> OnItemUseHeld;
         public event Action<WorldItem> OnItemUseReleased;
         public event Action<string> OnInventoryNotification;
-
-        public void SetReferences(
-            BalanceConfig config,
-            Transform camTransform,
-            Transform smallAnchor,
-            Transform twoHandsAnchor,
-            Transform holster,
-            DormStatsManager stats)
-        {
-            balanceConfig = config;
-            cameraTransform = camTransform;
-            smallHandAnchor = smallAnchor;
-            twoHandAnchor = twoHandsAnchor;
-            holsterRoot = holster;
-            statsManager = stats;
-        }
 
         public void SetInputLocked(bool locked)
         {
             _inputLocked = locked;
             if (locked)
                 ReleaseUseIfHolding();
-        }
-
-        public void NotifyMessage(string message)
-        {
-            if (!string.IsNullOrEmpty(message))
-                OnInventoryNotification?.Invoke(message);
         }
 
         private void Awake()
@@ -258,7 +231,6 @@ namespace Dormitory7.Player
             ReleaseUseIfHolding();
             _activeSlotIndex = index;
             RefreshHeldVisuals();
-            OnActiveSlotChanged?.Invoke(_activeSlotIndex);
             OnInventoryChanged?.Invoke();
         }
 
@@ -281,18 +253,6 @@ namespace Dormitory7.Player
         {
             var def = GetActiveItemDefinition();
             return def != null && def.itemId == itemId;
-        }
-
-        public bool HasItemWithTag(ItemTag tag)
-        {
-            if (_carriedTwoHandedItem != null && _carriedTwoHandedItem.Definition != null && _carriedTwoHandedItem.Definition.HasTag(tag))
-                return true;
-            for (int i = 0; i < SlotCount; i++)
-            {
-                if (_slots[i] != null && _slots[i].Definition != null && _slots[i].Definition.HasTag(tag))
-                    return true;
-            }
-            return false;
         }
 
         public ItemDefinition GetSlotItemDefinition(int slotIndex)
@@ -493,10 +453,27 @@ namespace Dormitory7.Player
                 linearVel = Vector3.zero;
                 angularVel = Vector3.zero;
 
-                if (TryRaycastNonPlayer(origin.position, origin.forward, balanceConfig.interactDistance, out RaycastHit surfaceHit)
-                    && surfaceHit.normal.y >= 0.65f)
+                if (TryRaycastNonPlayer(origin.position, origin.forward, balanceConfig.interactDistance, out RaycastHit surfaceHit))
                 {
-                    spawnPos = surfaceHit.point + Vector3.up * (halfHeight + 0.015f);
+                    var drawer = surfaceHit.collider != null ? surfaceHit.collider.GetComponentInParent<CabinetInteractable>() : null;
+                    if (drawer != null && drawer.Mode == CabinetInteractable.MotionMode.SlideDrawer && drawer.IsOpen &&
+                        drawer.TryClampDropPosition(surfaceHit.point, halfHeight, out Vector3 drawerDropPos))
+                    {
+                        spawnPos = drawerDropPos;
+                    }
+                    else if (surfaceHit.normal.y >= 0.65f)
+                    {
+                        spawnPos = surfaceHit.point + Vector3.up * (halfHeight + 0.015f);
+                    }
+                    else
+                    {
+                        float dropDist = Mathf.Min(0.8f, balanceConfig.dropForwardOffset);
+                        if (TryRaycastNonPlayer(origin.position, origin.forward, dropDist + 0.25f, out RaycastHit obstacleHit))
+                            dropDist = Mathf.Max(0.35f, obstacleHit.distance - 0.25f);
+
+                        spawnPos = origin.position + origin.forward * dropDist - Vector3.up * 0.2f;
+                        linearVel = origin.forward * 0.25f;
+                    }
                 }
                 else
                 {
@@ -574,7 +551,6 @@ namespace Dormitory7.Player
             _isHoldingUse = true;
             _heldUseItem = active;
             OnItemUseStarted?.Invoke(active);
-            OnItemUsed?.Invoke(active);
             return true;
         }
 

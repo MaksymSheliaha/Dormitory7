@@ -49,22 +49,6 @@ namespace Dormitory7.Features.Cockroaches
         private Light[] _cachedLights;
         private bool[] _lightWasOn;
 
-        public void Configure(
-            BalanceConfig config,
-            ItemDefinition corpseItem,
-            Transform body,
-            Transform antL,
-            Transform antR,
-            GameObject splat)
-        {
-            balanceConfig = config;
-            deadCockroachItem = corpseItem;
-            bodyVisual = body;
-            antennaLeft = antL;
-            antennaRight = antR;
-            greenSplatVisual = splat;
-        }
-
         private void Awake()
         {
             if (balanceConfig == null)
@@ -254,29 +238,74 @@ namespace Dormitory7.Features.Cockroaches
 
         private void MoveWithWallAvoidance(float speed)
         {
-            Vector3 origin = transform.position + Vector3.up * 0.08f;
-            float checkDist = 0.42f;
-            if (Physics.Raycast(origin, _moveDir, out RaycastHit hit, checkDist, ~0, QueryTriggerInteraction.Ignore))
+            Vector3 origin = transform.position + Vector3.up * 0.12f;
+            float checkDist = 0.36f;
+            const float probeRadius = 0.09f;
+
+            if (TrySphereCastObstacle(origin, probeRadius, _moveDir, checkDist, out RaycastHit hit))
             {
-                if (hit.collider != null && !hit.collider.transform.IsChildOf(transform))
+                Vector3 normal = hit.normal;
+                normal.y = 0f;
+                if (normal.sqrMagnitude > 0.001f)
                 {
-                    Vector3 reflected = Vector3.Reflect(_moveDir, hit.normal);
+                    normal.Normalize();
+                    Vector3 reflected = Vector3.Reflect(_moveDir, normal);
                     reflected.y = 0f;
-                    _moveDir = reflected.sqrMagnitude > 0.01f
-                        ? (Quaternion.Euler(0f, Random.Range(-25f, 25f), 0f) * reflected.normalized)
-                        : -_moveDir;
+                    if (reflected.sqrMagnitude > 0.01f)
+                    {
+                        Vector3 candidate = Quaternion.Euler(0f, Random.Range(-25f, 25f), 0f) * reflected.normalized;
+                        // Ensure the candidate direction points away from the obstacle surface
+                        _moveDir = Vector3.Dot(candidate, normal) > 0.1f ? candidate : normal;
+                    }
+                    else
+                    {
+                        _moveDir = normal;
+                    }
+                }
+                else
+                {
+                    _moveDir = -_moveDir;
                 }
             }
 
-            Vector3 nextPos = transform.position + _moveDir * (speed * Time.deltaTime);
-            nextPos.y = _floorY;
-            transform.position = nextPos;
+            float stepDist = speed * Time.deltaTime;
+            // Final anti-tunneling guard: never step through thin furniture/drawer walls
+            if (TrySphereCastObstacle(origin, probeRadius * 0.85f, _moveDir, stepDist + 0.06f, out RaycastHit stepHit))
+            {
+                Vector3 pushOut = stepHit.normal;
+                pushOut.y = 0f;
+                _moveDir = pushOut.sqrMagnitude > 0.001f ? pushOut.normalized : -_moveDir;
+            }
+            else
+            {
+                Vector3 nextPos = transform.position + _moveDir * stepDist;
+                nextPos.y = _floorY;
+                transform.position = nextPos;
+            }
 
             if (_moveDir.sqrMagnitude > 0.001f)
             {
                 Quaternion targetRot = Quaternion.LookRotation(_moveDir, Vector3.up);
                 transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, Time.deltaTime * 14f);
             }
+        }
+
+        private bool TrySphereCastObstacle(Vector3 origin, float radius, Vector3 dir, float maxDist, out RaycastHit closestHit)
+        {
+            RaycastHit[] hits = Physics.SphereCastAll(origin, radius, dir, maxDist, ~0, QueryTriggerInteraction.Ignore);
+            closestHit = default;
+            if (hits == null || hits.Length == 0) return false;
+
+            Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+            for (int i = 0; i < hits.Length; i++)
+            {
+                Collider c = hits[i].collider;
+                if (c == null || c.transform.IsChildOf(transform)) continue;
+                if (_playerTransform != null && c.transform.IsChildOf(_playerTransform)) continue;
+                closestHit = hits[i];
+                return true;
+            }
+            return false;
         }
 
         private void UpdateAntennaeTremble()

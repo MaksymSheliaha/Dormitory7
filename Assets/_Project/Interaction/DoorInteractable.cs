@@ -22,16 +22,6 @@ namespace Dormitory7.Interaction
         public bool IsOpen => _isOpen;
         public bool IsLocked => isLocked;
 
-        public void Configure(Transform pivot, string label, float openAngle, bool locked = false, string lockedMsg = "")
-        {
-            doorPivot = pivot;
-            doorLabel = label;
-            openYAngle = openAngle;
-            isLocked = locked;
-            if (!string.IsNullOrEmpty(lockedMsg))
-                lockedPrompt = lockedMsg;
-        }
-
         private void Awake()
         {
             if (doorPivot == null)

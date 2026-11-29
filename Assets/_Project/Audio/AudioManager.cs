@@ -50,18 +50,14 @@ namespace Dormitory7.Audio
         [Range(0f, 1f)] [SerializeField] private float musicBaseVolume = 0.34f;
         [Range(0f, 1f)] [SerializeField] private float sfxBaseVolume = 0.88f;
 
-        public AudioClip AmbFluorescentHum => ambFluorescentHum;
         public AudioClip AmbWaterDrip => ambWaterDrip;
-        public AudioClip AmbBasementPipes => ambBasementPipes;
         public AudioClip LoopPanSizzle => loopPanSizzle;
         public AudioClip LoopRoachScurry => loopRoachScurry;
-        public AudioClip LoopDichlorvosSpray => loopDichlorvosSpray;
         public AudioClip LoopPipeWaterJet => loopPipeWaterJet;
         public AudioClip LoopElectricBuzz => loopElectricBuzz;
 
         public MusicZone ActiveMusicZone { get; private set; } = MusicZone.CorridorEerie;
         public float CurrentDangerLevel { get; private set; }
-        public AudioClip DefaultGymPhonkClip => musicGymPhonk;
 
         public void SetGymMusicClip(AudioClip clip)
         {
@@ -86,39 +82,6 @@ namespace Dormitory7.Audio
         private KomendantAI _komendant;
         private HazardDirector _hazardDirector;
         private float _heartbeatTimer;
-
-        public void AssignClips(
-            AudioClip hum, AudioClip drip, AudioClip pipes,
-            AudioClip sizzle, AudioClip scurry, AudioClip spray, AudioClip waterJet, AudioClip elecBuzz,
-            AudioClip kStep, AudioClip kKeys, AudioClip slap, AudioClip panClang,
-            AudioClip tapeWind, AudioClip wrenchClank, AudioClip barbellClang, AudioClip handshake,
-            AudioClip doorCreak, AudioClip reprimandStamp, AudioClip heartbeat, AudioClip questComplete,
-            AudioClip mCorridor, AudioClip mGym, AudioClip mTension)
-        {
-            ambFluorescentHum = hum;
-            ambWaterDrip = drip;
-            ambBasementPipes = pipes;
-            loopPanSizzle = sizzle;
-            loopRoachScurry = scurry;
-            loopDichlorvosSpray = spray;
-            loopPipeWaterJet = waterJet;
-            loopElectricBuzz = elecBuzz;
-            sfxKomendantStep = kStep;
-            sfxKomendantKeys = kKeys;
-            sfxSlipperSlap = slap;
-            sfxPanClang = panClang;
-            sfxTapeWind = tapeWind;
-            sfxWrenchClank = wrenchClank;
-            sfxBarbellClang = barbellClang;
-            sfxBossHandshake = handshake;
-            sfxDoorCreak = doorCreak;
-            sfxReprimandStamp = reprimandStamp;
-            sfxHeartbeat = heartbeat;
-            sfxQuestComplete = questComplete;
-            musicCorridorEerie = mCorridor;
-            musicGymPhonk = mGym;
-            musicChaseTension = mTension;
-        }
 
         private void Awake()
         {

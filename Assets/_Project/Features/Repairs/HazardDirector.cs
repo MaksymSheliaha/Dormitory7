@@ -12,10 +12,8 @@ namespace Dormitory7.Features.Repairs
         [SerializeField] private DayTimeController dayTimeController;
         [SerializeField] private List<RepairableHazard> hazards = new List<RepairableHazard>();
 
-        public IReadOnlyList<RepairableHazard> Hazards => hazards;
         public int HazardsTriggeredToday { get; private set; }
         public int DailyHazardQuota { get; private set; } = 1;
-        public bool IsFridayEscalationActive => dayTimeController != null && dayTimeController.CurrentDay >= 5;
 
         public event Action<RepairableHazard> OnHazardTriggered;
 
@@ -136,14 +134,5 @@ namespace Dormitory7.Features.Repairs
             return count;
         }
 
-        public RepairableHazard FindByType(HazardType type)
-        {
-            for (int i = 0; i < hazards.Count; i++)
-            {
-                if (hazards[i] != null && hazards[i].Type == type)
-                    return hazards[i];
-            }
-            return null;
-        }
     }
 }

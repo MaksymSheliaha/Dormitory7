@@ -16,7 +16,6 @@ namespace Dormitory7.Interaction
 
         public ItemDefinition ActiveItem => Inventory != null ? Inventory.GetActiveItemDefinition() : null;
         public bool IsCarryingTwoHanded => Inventory != null && Inventory.IsCarryingTwoHanded;
-        public float CurrentEnergy => Stats != null ? Stats.Energy : 100f;
 
         public PlayerContext(
             GameObject playerObject,

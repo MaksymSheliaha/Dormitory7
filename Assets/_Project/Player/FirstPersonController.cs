@@ -45,14 +45,6 @@ namespace Dormitory7.Player
         public bool IsSprinting { get; private set; }
         public bool IsHidden { get; private set; }
         public HidingSpotInteractable ActiveHidingSpot { get; private set; }
-        public Transform CameraRoot => cameraRoot;
-
-        public void SetReferences(BalanceConfig config, Transform camRoot, DormStatsManager stats)
-        {
-            balanceConfig = config;
-            cameraRoot = camRoot;
-            statsManager = stats;
-        }
 
         private void Awake()
         {
