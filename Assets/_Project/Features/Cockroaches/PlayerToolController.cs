@@ -22,15 +22,6 @@ namespace Dormitory7.Features.Cockroaches
         public bool IsSpraying { get; private set; }
         private float _sprayAudioCooldown;
 
-        public void Configure(BalanceConfig config, QuickInventory inv, DormStatsManager stats, Transform cam, GameObject sprayVisual)
-        {
-            balanceConfig = config;
-            inventory = inv;
-            statsManager = stats;
-            cameraTransform = cam;
-            sprayCloudVisual = sprayVisual;
-        }
-
         private void Awake()
         {
             if (balanceConfig == null) balanceConfig = ScriptableObject.CreateInstance<BalanceConfig>();

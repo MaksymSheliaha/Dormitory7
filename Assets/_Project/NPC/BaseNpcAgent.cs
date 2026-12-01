@@ -34,7 +34,6 @@ namespace Dormitory7.NPC
         private DoorInteractable[] _cachedDoors;
         private static readonly int AnimSpeedHash = Animator.StringToHash("Speed");
 
-        public NavMeshAgent Agent => navAgent;
         public NpcWaypoint CurrentTargetWaypoint { get; private set; }
         public bool IsPatrolling => _patrolRoute.Count > 0 && _patrolIndex >= 0;
 
@@ -43,8 +42,6 @@ namespace Dormitory7.NPC
             navAgent.isOnNavMesh &&
             !navAgent.pathPending &&
             navAgent.remainingDistance <= Mathf.Max(arrivalThreshold, navAgent.stoppingDistance);
-
-        public event Action<NpcWaypoint> OnWaypointReached;
 
         protected virtual void Awake()
         {
@@ -212,7 +209,6 @@ namespace Dormitory7.NPC
             if (HasArrived)
             {
                 NpcWaypoint reached = CurrentTargetWaypoint;
-                OnWaypointReached?.Invoke(reached);
                 _isWaitingAtWaypoint = true;
                 _patrolWaitTimer = reached != null ? Mathf.Max(0f, reached.DefaultWaitSeconds) : 1.0f;
             }
@@ -266,37 +262,6 @@ namespace Dormitory7.NPC
             return wp != null && MoveToWaypoint(wp, speedOverride);
         }
 
-        public void SetPatrolRoute(IList<NpcWaypoint> route, bool loop = true, float? speedOverride = null)
-        {
-            _patrolRoute.Clear();
-            _isWaitingAtWaypoint = false;
-            _patrolLoop = loop;
-
-            if (route == null || route.Count == 0)
-            {
-                _patrolIndex = -1;
-                return;
-            }
-
-            for (int i = 0; i < route.Count; i++)
-            {
-                if (route[i] != null)
-                    _patrolRoute.Add(route[i]);
-            }
-
-            if (_patrolRoute.Count == 0)
-            {
-                _patrolIndex = -1;
-                return;
-            }
-
-            if (navAgent != null)
-                navAgent.autoBraking = !loop;
-
-            _patrolIndex = 0;
-            MoveToWaypoint(_patrolRoute[0], speedOverride ?? walkSpeed);
-        }
-
         public void StopMovement()
         {
             _patrolRoute.Clear();
@@ -323,18 +288,6 @@ namespace Dormitory7.NPC
         {
             NpcWaypoint wp = NpcWaypoint.GetFirstInZone(zone);
             return wp != null && WarpToPosition(wp.Position);
-        }
-
-        public bool CanReachPosition(Vector3 targetWorldPos, out NavMeshPath path)
-        {
-            path = new NavMeshPath();
-            if (navAgent == null || !navAgent.isOnNavMesh) return false;
-
-            Vector3 dest = targetWorldPos;
-            if (NavMesh.SamplePosition(targetWorldPos, out NavMeshHit hit, 2.0f, navAgent.areaMask))
-                dest = hit.position;
-
-            return navAgent.CalculatePath(dest, path) && path.status == NavMeshPathStatus.PathComplete;
         }
 
         private void HandleTimeChanged(int day, float hour, string formatted) => OnGameTimeUpdated(day, hour);

@@ -53,20 +53,6 @@ namespace Dormitory7.Features.Cooking
         private static readonly Color ReadyColor = new Color(0.76f, 0.45f, 0.14f, 1f);
         private static readonly Color BurnedColor = new Color(0.11f, 0.10f, 0.10f, 1f);
 
-        public void Configure(
-            BalanceConfig config,
-            ItemDefinition hotDef,
-            GameObject foodObj,
-            GameObject steamObj,
-            GameObject smokeObj)
-        {
-            balanceConfig = config;
-            hotPanDefinition = hotDef;
-            foodVisual = foodObj;
-            steamVisual = steamObj;
-            smokeVisual = smokeObj;
-        }
-
         private void Awake()
         {
             if (balanceConfig == null)

@@ -21,27 +21,10 @@ namespace Dormitory7.Player
         private IHoldInteractable _holdingTarget;
         private float _holdTimer;
 
-        public IInteractable CurrentTarget => _currentTarget;
         public string CurrentPrompt { get; private set; } = "";
         public bool CanInteractCurrent { get; private set; }
         public float HoldProgress { get; private set; }
         public bool IsHolding => _holdingTarget != null;
-
-        public void SetReferences(
-            BalanceConfig config,
-            Transform camTransform,
-            FirstPersonController fpc,
-            QuickInventory quickInv,
-            DormStatsManager stats,
-            DayTimeController dayTime)
-        {
-            balanceConfig = config;
-            cameraTransform = camTransform;
-            controller = fpc;
-            inventory = quickInv;
-            statsManager = stats;
-            dayTimeController = dayTime;
-        }
 
         private void Awake()
         {

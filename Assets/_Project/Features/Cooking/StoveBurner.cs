@@ -21,7 +21,6 @@ namespace Dormitory7.Features.Cooking
         private FryingPanState _mountedPanState;
 
         public bool HasPan => _mountedPanItem != null;
-        public WorldItem MountedPanItem => _mountedPanItem;
         public FryingPanState MountedPanState => _mountedPanState;
 
         public static event Action<StoveBurner, WorldItem, FryingPanState> OnPlayerTookPanFromBurner;
@@ -35,13 +34,6 @@ namespace Dormitory7.Features.Cooking
         private void OnDisable()
         {
             AllBurners.Remove(this);
-        }
-
-        public void Configure(Transform anchor, GameObject flameVisual, ItemDefinition hotDef)
-        {
-            panAnchor = anchor;
-            flameGlowVisual = flameVisual;
-            hotPanDefinition = hotDef;
         }
 
         private void Awake()

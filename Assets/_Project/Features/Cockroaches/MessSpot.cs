@@ -29,12 +29,6 @@ namespace Dormitory7.Features.Cockroaches
 
         public float HoldDuration => balanceConfig != null ? Mathf.Max(0.5f, balanceConfig.cleanHoldSeconds) : 1.8f;
 
-        public void Configure(BalanceConfig config, MessType type)
-        {
-            balanceConfig = config;
-            messType = type;
-        }
-
         private void Awake()
         {
             if (balanceConfig == null)

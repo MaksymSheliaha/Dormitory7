@@ -13,8 +13,6 @@ namespace Dormitory7.Features.Cockroaches
 
         [SerializeField] private BalanceConfig balanceConfig;
 
-        public void Configure(BalanceConfig config) => balanceConfig = config;
-
         public string GetPrompt(PlayerContext context)
         {
             if (context.Inventory != null && context.Inventory.HasActiveItemWithId("dead_cockroach"))

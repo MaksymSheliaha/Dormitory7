@@ -19,15 +19,6 @@ namespace Dormitory7.Features.Cockroaches
         private float _timer;
         private bool _cabinetFlushedOnce;
 
-        public void Configure(GameObject prefab, int initialCount, int maxAlive, float intervalSec, CabinetInteractable cabinet = null)
-        {
-            cockroachPrefab = prefab;
-            initialSpawnCount = initialCount;
-            maxAliveFromSpawner = maxAlive;
-            spawnIntervalSeconds = intervalSec;
-            linkedCabinet = cabinet;
-        }
-
         private void OnEnable()
         {
             if (linkedCabinet != null)

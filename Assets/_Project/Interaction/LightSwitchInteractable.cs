@@ -10,14 +10,6 @@ namespace Dormitory7.Interaction
 
         public bool IsOn => isOn;
 
-        public void Configure(Light[] lights, string label, bool initiallyOn = true)
-        {
-            controlledLights = lights;
-            roomName = label;
-            isOn = initiallyOn;
-            ApplyState();
-        }
-
         private void Awake()
         {
             ApplyState();
