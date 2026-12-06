@@ -6,6 +6,7 @@ using Dormitory7.Data;
 using Dormitory7.Interaction;
 using Dormitory7.UI;
 using UnityEngine;
+using UnityEngine.Serialization;
 using Random = UnityEngine.Random;
 
 namespace Dormitory7.Features.Cockroaches
@@ -27,8 +28,8 @@ namespace Dormitory7.Features.Cockroaches
         [SerializeField] private Transform bodyVisual;
         [SerializeField] private Transform antennaLeft;
         [SerializeField] private Transform antennaRight;
-        [SerializeField] private GameObject greenSplatVisual;
-        [SerializeField] private ParticleSystem splatParticles;
+        [FormerlySerializedAs("greenSplatVisual")]
+        [SerializeField] private GameObject impactBloodVisual;
         [SerializeField] private AudioSource scurryAudioSource;
         [SerializeField] private Animator roachAnimator;
 
@@ -57,12 +58,10 @@ namespace Dormitory7.Features.Cockroaches
             _floorY = transform.position.y;
             _moveDir = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward;
 
-            if (greenSplatVisual != null)
-                greenSplatVisual.SetActive(false);
+            if (impactBloodVisual != null)
+                impactBloodVisual.SetActive(false);
             if (scurryAudioSource == null)
                 scurryAudioSource = GetComponent<AudioSource>();
-            if (splatParticles == null)
-                splatParticles = GetComponentInChildren<ParticleSystem>(true);
             if (roachAnimator == null)
                 roachAnimator = GetComponentInChildren<Animator>(true);
             if (roachAnimator != null)
@@ -379,7 +378,7 @@ namespace Dormitory7.Features.Cockroaches
             _health -= Mathf.Max(0.05f, damage);
             if (_health <= 0f)
             {
-                Die();
+                Die(isSpray);
                 return true;
             }
 
@@ -388,7 +387,7 @@ namespace Dormitory7.Features.Cockroaches
             return false;
         }
 
-        private void Die()
+        private void Die(bool isSpray)
         {
             State = CockroachState.Dead;
             LivingCockroaches.Remove(this);
@@ -403,15 +402,18 @@ namespace Dormitory7.Features.Cockroaches
                 bodyVisual.localRotation = Quaternion.Euler(0f, 0f, 180f);
                 bodyVisual.localPosition = new Vector3(0f, 0.04f, 0f);
             }
-            if (greenSplatVisual != null)
-                greenSplatVisual.SetActive(true);
+            if (!isSpray && impactBloodVisual != null)
+            {
+                var puddle = impactBloodVisual.transform;
+                if (TrySampleFloor(transform.position + Vector3.up * 0.12f, out var floor))
+                {
+                    puddle.position = floor.point + floor.normal * 0.003f;
+                    puddle.rotation = Quaternion.FromToRotation(Vector3.up, floor.normal) * transform.rotation;
+                }
+                impactBloodVisual.SetActive(true);
+            }
             if (scurryAudioSource != null && scurryAudioSource.isPlaying)
                 scurryAudioSource.Stop();
-            if (splatParticles != null)
-            {
-                splatParticles.gameObject.SetActive(true);
-                splatParticles.Play();
-            }
             OnAnyCockroachKilled?.Invoke(this);
         }
 
