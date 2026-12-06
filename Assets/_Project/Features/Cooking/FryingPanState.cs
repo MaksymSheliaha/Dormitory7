@@ -25,6 +25,7 @@ namespace Dormitory7.Features.Cooking
         [SerializeField] private BalanceConfig balanceConfig;
         [SerializeField] private ItemDefinition hotPanDefinition;
         [SerializeField] private GameObject foodVisual;
+        [SerializeField] private GameObject cockroachFoodVisual;
         [SerializeField] private GameObject steamVisual;
         [SerializeField] private GameObject smokeVisual;
 
@@ -44,6 +45,7 @@ namespace Dormitory7.Features.Cooking
 
         private DormStatsManager _stats;
         private Renderer _foodRenderer;
+        private Renderer _cockroachFoodRenderer;
         private WorldItem _worldItem;
         private AudioSource _sizzleAudio;
 
@@ -60,6 +62,8 @@ namespace Dormitory7.Features.Cooking
             _worldItem = GetComponent<WorldItem>();
             if (foodVisual != null)
                 _foodRenderer = foodVisual.GetComponentInChildren<Renderer>(true);
+            if (cockroachFoodVisual != null)
+                _cockroachFoodRenderer = cockroachFoodVisual.GetComponentInChildren<Renderer>(true);
 
             UpdateVisuals();
         }
@@ -268,10 +272,14 @@ namespace Dormitory7.Features.Cooking
         private void UpdateVisuals()
         {
             bool showFood = State != DishState.Empty;
+            bool showCockroach = IsCockroachDish && cockroachFoodVisual != null;
             if (foodVisual != null)
-                foodVisual.SetActive(showFood);
+                foodVisual.SetActive(showFood && !showCockroach);
+            if (cockroachFoodVisual != null)
+                cockroachFoodVisual.SetActive(showFood && showCockroach);
 
-            if (showFood && _foodRenderer != null)
+            Renderer renderer = showCockroach ? _cockroachFoodRenderer : _foodRenderer;
+            if (showFood && renderer != null)
             {
                 Color c = State switch
                 {
@@ -283,9 +291,9 @@ namespace Dormitory7.Features.Cooking
                     _ => RawColor
                 };
                 var mpb = new MaterialPropertyBlock();
-                _foodRenderer.GetPropertyBlock(mpb);
+                renderer.GetPropertyBlock(mpb);
                 mpb.SetColor("_BaseColor", c);
-                _foodRenderer.SetPropertyBlock(mpb);
+                renderer.SetPropertyBlock(mpb);
             }
 
             if (steamVisual != null)
