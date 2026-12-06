@@ -42,10 +42,10 @@ GameObject:
   m_Component:
   - component: {fileID: 6637231667909210327}
   - component: {fileID: 7524222463481936728}
-  - component: {fileID: 1694476533096956482}
   - component: {fileID: 7521329729637189605}
   - component: {fileID: 2160875347717472641}
   - component: {fileID: 8148524005444537729}
+  - component: {fileID: 1532447916191881284}
   m_Layer: 0
   m_Name: PF_Mivina
   m_TagString: Untagged
@@ -77,27 +77,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6430044765782873423}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!65 &1694476533096956482
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6430044765782873423}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!23 &7521329729637189605
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -190,6 +169,32 @@ MonoBehaviour:
   tintRenderers:
   - {fileID: 7521329729637189605}
   startCoolingOnlyAfterPickup: 1
+  playerGripLocalPosition: {x: -0.000000041392113, y: -0.18856806, z: -0.000000026609216}
+  playerHandEuler: {x: 0.49388, y: 92.53695, z: 314.64000}
+  playerHandOffset: {x: 0, y: 0, z: 0}
+  uprightGroundClearance: 0.03
+  tintTexturedVisualOnHeat: 0
+--- !u!65 &1532447916191881284
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6430044765782873423}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.9999998, y: 0.62286395, z: 0.83536845}
+  m_Center: {x: -0.000000041392113, y: -0.18856806, z: -0.000000026609216}
 --- !u!1001 &6567060894371565965
 PrefabInstance:
   m_ObjectHideFlags: 0

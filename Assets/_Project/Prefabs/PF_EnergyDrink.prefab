@@ -132,10 +132,10 @@ GameObject:
   m_Component:
   - component: {fileID: 4626237541684588088}
   - component: {fileID: 5585825592754075734}
-  - component: {fileID: 4908411222476162773}
   - component: {fileID: 6116492393710506350}
   - component: {fileID: 6567669440862434320}
   - component: {fileID: 9063422923044189399}
+  - component: {fileID: 8343771536971834904}
   m_Layer: 0
   m_Name: PF_EnergyDrink
   m_TagString: Untagged
@@ -168,29 +168,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4639094840165526445}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
---- !u!136 &4908411222476162773
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4639094840165526445}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 0.5
-  m_Height: 2
-  m_Direction: 1
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!23 &6116492393710506350
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -284,6 +261,32 @@ MonoBehaviour:
   - {fileID: 6116492393710506350}
   - {fileID: 7296753574513063439}
   startCoolingOnlyAfterPickup: 1
+  playerGripLocalPosition: {x: 0.00000009313226, y: -0.14559859, z: -0.00000013969839}
+  playerHandEuler: {x: -8, y: 165, z: 8}
+  playerHandOffset: {x: 0, y: 0, z: 0}
+  uprightGroundClearance: 0.099999994
+  tintTexturedVisualOnHeat: 0
+--- !u!65 &8343771536971834904
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4639094840165526445}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.0000001, y: 2.034289, z: 0.98260903}
+  m_Center: {x: 0.00000009313226, y: 0.017144531, z: -0.00000013969839}
 --- !u!1001 &1403096145620837180
 PrefabInstance:
   m_ObjectHideFlags: 0
