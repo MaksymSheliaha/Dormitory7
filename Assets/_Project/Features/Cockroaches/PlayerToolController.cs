@@ -193,7 +193,8 @@ namespace Dormitory7.Features.Cockroaches
                 var mess = hits[i].collider != null ? hits[i].collider.GetComponentInParent<MessSpot>() : null;
                 if (mess != null && !mess.IsCleaned)
                 {
-                    mess.ApplyMopCleaning(deltaTime);
+                    if (!mess.ApplyMopCleaning(deltaTime))
+                        inventory?.PlayMopStroke(mess.GetMopTarget(cameraTransform));
                     return;
                 }
             }
