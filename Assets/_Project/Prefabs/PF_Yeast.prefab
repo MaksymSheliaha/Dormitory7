@@ -100,11 +100,11 @@ GameObject:
   m_Component:
   - component: {fileID: 807683766687795820}
   - component: {fileID: 5890382424490364420}
-  - component: {fileID: 7108531658890113075}
   - component: {fileID: 3883914871434712233}
   - component: {fileID: 4564041861229774549}
   - component: {fileID: 3495372126691481739}
   - component: {fileID: 1998552409039261407}
+  - component: {fileID: 8548230688826382526}
   m_Layer: 0
   m_Name: PF_Yeast
   m_TagString: Untagged
@@ -137,27 +137,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7885521778438927733}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!65 &7108531658890113075
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7885521778438927733}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!23 &3883914871434712233
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -251,6 +230,11 @@ MonoBehaviour:
   - {fileID: 3883914871434712233}
   - {fileID: 4284709486481725131}
   startCoolingOnlyAfterPickup: 1
+  playerGripLocalPosition: {x: 0, y: -0.38397205, z: 0}
+  playerHandEuler: {x: 350.55430, y: 92.08823, z: 263.41100}
+  playerHandOffset: {x: 0, y: 0, z: 0}
+  uprightGroundClearance: 0.04
+  tintTexturedVisualOnHeat: 0
 --- !u!114 &1998552409039261407
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -271,6 +255,27 @@ MonoBehaviour:
   m_IgnoreFromBuild: 1
   m_ApplyToChildren: 1
   m_AffectedAgents: ffffffffi
+--- !u!65 &8548230688826382526
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7885521778438927733}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.04, y: 0.23205587, z: 1.000778}
+  m_Center: {x: 0, y: -0.38397205, z: 0}
 --- !u!1 &9205688604349681432
 GameObject:
   m_ObjectHideFlags: 0

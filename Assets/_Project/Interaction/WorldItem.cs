@@ -13,6 +13,11 @@ namespace Dormitory7.Interaction
         [SerializeField] private ItemDefinition definition;
         [SerializeField] private Renderer[] tintRenderers;
         [SerializeField] private bool startCoolingOnlyAfterPickup = true;
+        [SerializeField] private Vector3 playerGripLocalPosition;
+        [SerializeField] private Vector3 playerHandEuler;
+        [SerializeField] private Vector3 playerHandOffset;
+        [SerializeField] private float uprightGroundClearance = -1f;
+        [SerializeField] private bool tintTexturedVisualOnHeat;
 
         private Rigidbody _rb;
         private Collider[] _colliders;
@@ -23,6 +28,7 @@ namespace Dormitory7.Interaction
         public ItemDefinition Definition => definition;
         public Rigidbody Body => _rb;
         public bool IsHeld => _isHeld;
+        public float UprightGroundClearance => uprightGroundClearance;
         public bool IsCooling => definition != null && definition.IsHot && _hasStartedCooling && _coolingTimer > 0f;
         public float RemainingCoolingTime => _coolingTimer;
 
@@ -67,7 +73,10 @@ namespace Dormitory7.Interaction
 
             _coolingTimer = def.IsHot ? Mathf.Max(1f, def.coolingDurationSeconds) : 0f;
             _hasStartedCooling = def.IsHot && !startCoolingOnlyAfterPickup;
-            UpdateTintColor(def.tintColor);
+            Color tint = def.tintColor;
+            if (tintTexturedVisualOnHeat)
+                tint = def.IsHot ? Color.Lerp(Color.white, tint, 0.35f) : Color.white;
+            UpdateTintColor(tint);
         }
 
         public void StartCooling()
@@ -155,6 +164,12 @@ namespace Dormitory7.Interaction
             transform.SetParent(anchor, false);
             transform.localPosition = localOffset;
             transform.localRotation = Quaternion.Euler(localEuler);
+        }
+
+        public void SetPlayerHeldState(Transform anchor)
+        {
+            Vector3 grip = Vector3.Scale(playerGripLocalPosition, transform.localScale);
+            SetHeldState(anchor, playerHandOffset - Quaternion.Euler(playerHandEuler) * grip, playerHandEuler);
         }
 
         public void ReleaseToWorld(Vector3 worldPos, Quaternion worldRot, Vector3 linearVel, Vector3 angularVel)
