@@ -26,6 +26,7 @@ namespace Dormitory7.Features.Cockroaches
 
         private DormStatsManager _stats;
         private Vector3 _initialScale;
+        private Vector3 _surfaceCenter;
 
         public float HoldDuration => balanceConfig != null ? Mathf.Max(0.5f, balanceConfig.cleanHoldSeconds) : 1.8f;
 
@@ -34,6 +35,9 @@ namespace Dormitory7.Features.Cockroaches
             if (balanceConfig == null)
                 balanceConfig = ScriptableObject.CreateInstance<BalanceConfig>();
             _initialScale = transform.localScale;
+            var mesh = GetComponent<MeshFilter>()?.sharedMesh;
+            if (mesh != null)
+                _surfaceCenter = mesh.bounds.center;
         }
 
         private void Start()
@@ -55,9 +59,7 @@ namespace Dormitory7.Features.Cockroaches
             if (IsCleaned) return false;
             float duration = HoldDuration;
             CleanProgress = Mathf.Clamp01(CleanProgress + deltaTime / duration);
-
-            float scaleFactor = Mathf.Lerp(1f, 0.25f, CleanProgress);
-            transform.localScale = new Vector3(_initialScale.x * scaleFactor, _initialScale.y, _initialScale.z * scaleFactor);
+            UpdatePuddleScale();
 
             if (CleanProgress >= 1f)
             {
@@ -76,7 +78,7 @@ namespace Dormitory7.Features.Cockroaches
             if (_stats != null)
                 _stats.ModifyTrash(-reduction);
 
-            string label = messType == MessType.Puddle ? "Калюжу витерто" : "Сміття прибрано";
+            string label = messType == MessType.Puddle ? "Калюжу витерто" : "Бруд витерто";
             HudController.Instance?.ShowToast($"{label}! (-{Mathf.RoundToInt(reduction)}% Трешу)");
             OnAnyMessCleaned?.Invoke(this);
             gameObject.SetActive(false);
@@ -85,11 +87,12 @@ namespace Dormitory7.Features.Cockroaches
         public string GetPrompt(PlayerContext context)
         {
             if (IsCleaned) return "";
-            string noun = messType == MessType.Puddle ? "калюжу" : "сміття";
+            string noun = messType == MessType.Puddle ? "калюжу" : "бруд";
+            string subject = messType == MessType.Puddle ? "Калюжа" : "Бруд";
             bool hasMop = context.Inventory != null && context.Inventory.HasActiveItemWithId("mop");
             return hasMop
                 ? $"[Утрим. ЛКМ або E] Прибрати {noun} шваброю"
-                : $"Бруд ({noun}) — візьміть Швабру, щоб прибрати";
+                : $"{subject} — візьміть швабру, щоб прибрати";
         }
 
         public bool CanInteract(PlayerContext context)
@@ -103,6 +106,28 @@ namespace Dormitory7.Features.Cockroaches
         public void OnHoldProgress(PlayerContext context, float normalizedProgress)
         {
             CleanProgress = Mathf.Max(CleanProgress, normalizedProgress);
+            UpdatePuddleScale();
+            if (CleanProgress < 1f)
+                context.Inventory?.PlayMopStroke(GetMopTarget(context.CameraTransform));
+        }
+
+        public Vector3 GetMopTarget(Transform camera)
+        {
+            Vector3 surface = transform.TransformPoint(_surfaceCenter);
+            if (camera == null) return surface;
+
+            var ray = new Ray(camera.position, camera.forward);
+            if (new Plane(Vector3.up, surface).Raycast(ray, out float distance))
+            {
+                Vector3 aimed = ray.GetPoint(distance);
+                return surface + Vector3.ClampMagnitude(aimed - surface, 0.28f);
+            }
+
+            return surface;
+        }
+
+        private void UpdatePuddleScale()
+        {
             float scaleFactor = Mathf.Lerp(1f, 0.25f, CleanProgress);
             transform.localScale = new Vector3(_initialScale.x * scaleFactor, _initialScale.y, _initialScale.z * scaleFactor);
         }

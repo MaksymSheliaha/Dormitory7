@@ -34,6 +34,14 @@ namespace Dormitory7.Player
 
         private float _swingAnimTimer;
         private Vector3 _smallAnchorRestPos;
+        private WorldItem _workingTool;
+        private Pose _toolRestPose;
+        private Vector3 _toolHead;
+        private Vector3 _toolShaft;
+        private Vector3 _strokeTarget;
+        private int _strokeFrame = -1;
+        private float _strokeTime;
+        private float _strokeWeight;
         private bool _isHoldingUse;
         private WorldItem _heldUseItem;
         private bool _inputLocked;
@@ -109,6 +117,7 @@ namespace Dormitory7.Player
         private void OnDisable()
         {
             ReleaseUseIfHolding();
+            ResetToolStroke();
             _slot1Action?.Disable();
             _slot2Action?.Disable();
             _slot3Action?.Disable();
@@ -172,6 +181,104 @@ namespace Dormitory7.Player
 
             HandleUseInput();
             UpdateHandSwingAnimation();
+        }
+
+        public void PlayMopStroke(Vector3 target)
+        {
+            if (!_inputLocked && HasActiveItemWithId("mop"))
+                RequestToolStroke(target);
+        }
+
+        public void PlayPlungerStroke(Vector3 target)
+        {
+            if (HasActiveItemWithId("plunger"))
+                RequestToolStroke(target);
+        }
+
+        private void RequestToolStroke(Vector3 target)
+        {
+            WorldItem tool = GetActiveWorldItem();
+            if (_workingTool != tool)
+            {
+                ResetToolStroke();
+
+                // These two collider sections are fitted to the imported head and shaft.
+                var sections = tool.GetComponents<BoxCollider>();
+                if (sections.Length != 2) return;
+                BoxCollider head = sections[0].center.y < sections[1].center.y ? sections[0] : sections[1];
+                BoxCollider shaft = head == sections[0] ? sections[1] : sections[0];
+                _toolHead = head.center - Vector3.up * (head.size.y * 0.5f);
+                _toolShaft = shaft.center;
+                _toolRestPose = new Pose(tool.transform.localPosition, tool.transform.localRotation);
+                _workingTool = tool;
+            }
+
+            _strokeFrame = Time.frameCount;
+            _strokeTarget = target;
+        }
+
+        private void LateUpdate()
+        {
+            if (_workingTool == null || cameraTransform == null) return;
+            var gameState = GameStateManager.Instance;
+            if (_workingTool != GetActiveWorldItem() || (gameState != null && gameState.CurrentState != GameState.Playing))
+            {
+                ResetToolStroke();
+                return;
+            }
+
+            bool active = _strokeFrame == Time.frameCount;
+            _strokeWeight = Mathf.MoveTowards(_strokeWeight, active ? 1f : 0f, Time.deltaTime * 9f);
+            if (_strokeWeight == 0f)
+            {
+                ResetToolStroke();
+                return;
+            }
+
+            _strokeTime += Time.deltaTime;
+            Transform tool = _workingTool.transform;
+            Transform anchor = tool.parent;
+            bool mop = _workingTool.Definition.itemId == "mop";
+            Vector3 forward = Vector3.ProjectOnPlane(cameraTransform.forward, Vector3.up).normalized;
+            if (forward.sqrMagnitude < 0.001f) forward = transform.forward;
+            Vector3 across = Vector3.Cross(Vector3.up, forward);
+            Vector3 contact = _strokeTarget - cameraTransform.position;
+            Vector3 tip = cameraTransform.position + Vector3.ClampMagnitude(contact, mop ? 1.80f : 1.62f);
+            float ahead = Vector3.Dot(tip - cameraTransform.position, forward);
+            tip += forward * Mathf.Max(0f, 0.42f - ahead);
+            float stroke = Mathf.Sin(_strokeTime * 2f * Mathf.PI * (mop ? 1.65f : 2.7f));
+            tip += mop ? across * (0.16f * stroke) : Vector3.up * (0.065f + 0.05f * stroke);
+            Vector3 shaftDirection = (Vector3.up - forward * (mop ? 0.85f : 0.42f)).normalized;
+
+            Vector3 localTip = Vector3.Scale(_toolHead, tool.lossyScale);
+            Vector3 localShaft = Vector3.Scale(_toolShaft - _toolHead, tool.lossyScale);
+            Quaternion restRotation = anchor.rotation * _toolRestPose.rotation;
+            Quaternion aimedRotation = Quaternion.FromToRotation(restRotation * localShaft, shaftDirection) * restRotation;
+            Quaternion rotation = Quaternion.Slerp(restRotation, aimedRotation, _strokeWeight);
+            Vector3 restTip = anchor.TransformPoint(_toolRestPose.position) + restRotation * localTip;
+            tool.SetPositionAndRotation(Vector3.Lerp(restTip, tip, _strokeWeight) - rotation * localTip, rotation);
+        }
+
+        private void ResetToolStroke()
+        {
+            if (_workingTool != null)
+                _workingTool.transform.SetLocalPositionAndRotation(_toolRestPose.position, _toolRestPose.rotation);
+            _workingTool = null;
+            _strokeFrame = -1;
+            _strokeTime = 0f;
+            _strokeWeight = 0f;
+        }
+
+        public bool TryEquipSmallTool(string itemId)
+        {
+            if (IsCarryingTwoHanded) return false;
+            for (int i = 0; i < SlotCount; i++)
+            {
+                if (GetSlotItemDefinition(i)?.itemId != itemId) continue;
+                SelectSlot(i);
+                return true;
+            }
+            return false;
         }
 
         private void HandleUseInput()
@@ -334,6 +441,7 @@ namespace Dormitory7.Player
 
         public WorldItem DetachActiveItemForWorld()
         {
+            ResetToolStroke();
             ReleaseUseIfHolding();
             WorldItem item = null;
             if (_carriedTwoHandedItem != null)
@@ -448,7 +556,7 @@ namespace Dormitory7.Player
             }
             else
             {
-                float halfHeight = EstimateItemHalfHeight(item);
+                float groundClearance = GetUprightGroundClearance(item);
                 spawnRot = Quaternion.Euler(0f, origin.eulerAngles.y, 0f);
                 linearVel = Vector3.zero;
                 angularVel = Vector3.zero;
@@ -457,13 +565,13 @@ namespace Dormitory7.Player
                 {
                     var drawer = surfaceHit.collider != null ? surfaceHit.collider.GetComponentInParent<CabinetInteractable>() : null;
                     if (drawer != null && drawer.Mode == CabinetInteractable.MotionMode.SlideDrawer && drawer.IsOpen &&
-                        drawer.TryClampDropPosition(surfaceHit.point, halfHeight, out Vector3 drawerDropPos))
+                        drawer.TryClampDropPosition(surfaceHit.point, groundClearance, out Vector3 drawerDropPos))
                     {
                         spawnPos = drawerDropPos;
                     }
                     else if (surfaceHit.normal.y >= 0.65f)
                     {
-                        spawnPos = surfaceHit.point + Vector3.up * (halfHeight + 0.015f);
+                        spawnPos = surfaceHit.point + Vector3.up * (groundClearance + 0.015f);
                     }
                     else
                     {
@@ -507,9 +615,11 @@ namespace Dormitory7.Player
             return false;
         }
 
-        private static float EstimateItemHalfHeight(WorldItem item)
+        private static float GetUprightGroundClearance(WorldItem item)
         {
-            if (item == null) return 0.12f;
+            if (item.UprightGroundClearance >= 0f)
+                return item.UprightGroundClearance;
+
             var renderers = item.GetComponentsInChildren<Renderer>(true);
             if (renderers != null && renderers.Length > 0)
             {
@@ -556,6 +666,7 @@ namespace Dormitory7.Player
 
         private void RefreshHeldVisuals()
         {
+            ResetToolStroke();
             for (int i = 0; i < SlotCount; i++)
             {
                 WorldItem slotItem = _slots[i];
@@ -565,7 +676,7 @@ namespace Dormitory7.Player
                 if (showInRightHand && smallHandAnchor != null)
                 {
                     slotItem.gameObject.SetActive(true);
-                    slotItem.SetHeldState(smallHandAnchor, Vector3.zero, Vector3.zero);
+                    slotItem.SetPlayerHeldState(smallHandAnchor);
                 }
                 else
                 {
@@ -577,7 +688,7 @@ namespace Dormitory7.Player
             if (_carriedTwoHandedItem != null && twoHandAnchor != null)
             {
                 _carriedTwoHandedItem.gameObject.SetActive(true);
-                _carriedTwoHandedItem.SetHeldState(twoHandAnchor, Vector3.zero, Vector3.zero);
+                _carriedTwoHandedItem.SetPlayerHeldState(twoHandAnchor);
             }
         }
 
