@@ -71,6 +71,7 @@ namespace Dormitory7.Features.Quests
         public event Action OnChatChanged;
 
         private readonly List<QuestProgress> _activeQuests = new List<QuestProgress>();
+        private readonly HashSet<string> _completedWeeklyQuestIds = new HashSet<string>();
         private readonly List<FloorChatMessage> _chatMessages = new List<FloorChatMessage>();
         private HungryNeighborAI[] _neighbors;
 
@@ -305,6 +306,8 @@ namespace Dormitory7.Features.Quests
         {
             qp.IsCompleted = true;
             TotalCompletedQuestsWeek++;
+            if (qp.Definition.category == QuestCategory.Weekly)
+                _completedWeeklyQuestIds.Add(qp.Definition.questId);
 
             if (qp.Definition.respectReward > 0f)
                 statsManager?.ModifyRespect(qp.Definition.respectReward);
@@ -317,6 +320,32 @@ namespace Dormitory7.Features.Quests
             HudController.Instance?.ShowToast($"ЗАДАЧУ ВИКОНАНО: {qp.Definition.title}{rewardTag}");
             AudioManager.Instance?.PlayQuestChime();
             AddChatMessage("Смартфон • Задачі", $"Виконано: {qp.Definition.title}{rewardTag}", isAlert: false);
+        }
+
+        public List<string> GetMissedWeeklyQuestTitles()
+        {
+            var missed = new List<string>();
+            foreach (QuestDefinition quest in weeklyStepQuests)
+            {
+                if (quest != null && !_completedWeeklyQuestIds.Contains(quest.questId))
+                    missed.Add(quest.title);
+            }
+            return missed;
+        }
+
+        internal void CaptureCheckpoint(WeekCheckpoint checkpoint)
+        {
+            checkpoint.completedWeeklyQuestIds = new List<string>(_completedWeeklyQuestIds).ToArray();
+            checkpoint.completedQuestCount = TotalCompletedQuestsWeek;
+        }
+
+        internal void RestoreCheckpoint(WeekCheckpoint checkpoint)
+        {
+            _completedWeeklyQuestIds.Clear();
+            _completedWeeklyQuestIds.UnionWith(checkpoint.completedWeeklyQuestIds);
+            TotalCompletedQuestsWeek = checkpoint.completedQuestCount;
+            _dayStartRespect = statsManager.Respect;
+            _dayStartTrash = statsManager.Trash;
         }
 
         // ==================== End-of-Day Summary Pipeline ====================

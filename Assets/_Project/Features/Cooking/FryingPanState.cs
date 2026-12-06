@@ -254,6 +254,26 @@ namespace Dormitory7.Features.Cooking
             UpdateSizzleAudio();
         }
 
+        internal void CaptureCheckpoint(SavedItem saved)
+        {
+            saved.dish = State;
+            saved.cookingTime = StageTimer;
+            saved.flipped = HasBeenFlipped;
+            saved.cockroachDish = IsCockroachDish;
+            saved.owner = OwnerNpcName;
+        }
+
+        internal void RestoreCheckpoint(SavedItem saved)
+        {
+            State = saved.dish;
+            StageTimer = saved.cookingTime;
+            HasBeenFlipped = saved.flipped;
+            IsCockroachDish = saved.cockroachDish;
+            CurrentDishName = IsCockroachDish ? "Смажений тарган" : "Картопля";
+            OwnerNpcName = saved.owner ?? "";
+            SetOnBurner(false);
+        }
+
         public void HeatUpPanForPickup()
         {
             if (_worldItem != null && hotPanDefinition != null)

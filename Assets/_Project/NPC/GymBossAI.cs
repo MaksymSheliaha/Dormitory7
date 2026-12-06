@@ -54,6 +54,7 @@ namespace Dormitory7.NPC
         public bool IsArmWrestlingActive { get; private set; }
         public float ArmWrestleMeter { get; private set; } // 0 = Boss wins, 0.5 = center, 1 = Player wins
         public int LastArmWrestleDay { get; private set; } = -10;
+        internal void RestoreLastArmWrestleDay(int day) => LastArmWrestleDay = day;
 
         public bool IsFridayClimax => dayTimeController != null && dayTimeController.CurrentDay >= 5;
         public bool IsFridayChallengeAvailable => IsFridayClimax && !HasCompletedFridayChallenge;

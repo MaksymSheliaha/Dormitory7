@@ -85,6 +85,12 @@ namespace Dormitory7.Interaction
                 _hasStartedCooling = true;
         }
 
+        internal void RestoreCoolingTime(float time)
+        {
+            if (definition != null && definition.IsHot)
+                _coolingTimer = Mathf.Clamp(time, 0.01f, definition.coolingDurationSeconds);
+        }
+
         private void Update()
         {
             if (definition == null || !definition.IsHot || !_hasStartedCooling) return;

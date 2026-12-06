@@ -167,6 +167,9 @@ namespace Dormitory7.Interaction
                     : "\n\n<color=#8ED09A>Треш у нормі — обхід комендантші буде пройдено спокійно.</color>";
 
                 _bodyText.text = $"{timeLine}\n{sleepLine}{trashLine}";
+                string roomViolation = _komendant?.GetPendingRoom104Violation();
+                if (roomViolation != null)
+                    _bodyText.text += $"\n\n<color=#FF6B57>{roomViolation}. Приберіть кімнату перед сном або дочекайтеся огляду.</color>";
             }
         }
 

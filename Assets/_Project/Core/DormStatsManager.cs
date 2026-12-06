@@ -74,6 +74,29 @@ namespace Dormitory7.Core
             NotifyAll();
         }
 
+        internal void CaptureCheckpoint(WeekCheckpoint checkpoint)
+        {
+            checkpoint.energy = Energy;
+            checkpoint.respect = Respect;
+            checkpoint.trash = Trash;
+            checkpoint.reprimands = Reprimands;
+            checkpoint.strength = Strength;
+            checkpoint.stamina = Stamina;
+            checkpoint.gymBuffRemaining = GymBuffRemaining;
+        }
+
+        internal void RestoreCheckpoint(WeekCheckpoint checkpoint)
+        {
+            Energy = Mathf.Clamp(checkpoint.energy, 0f, balanceConfig.maxEnergy);
+            Respect = Mathf.Clamp(checkpoint.respect, balanceConfig.minRespect, balanceConfig.maxRespect);
+            Trash = Mathf.Clamp(checkpoint.trash, 0f, balanceConfig.maxTrash);
+            Reprimands = Mathf.Clamp(checkpoint.reprimands, 0, balanceConfig.maxReprimands);
+            Strength = Mathf.Clamp(checkpoint.strength, 1, 5);
+            Stamina = Mathf.Clamp(checkpoint.stamina, 1, 5);
+            GymBuffRemaining = Mathf.Max(0f, checkpoint.gymBuffRemaining);
+            NotifyAll();
+        }
+
         private void Update()
         {
             if (IsGameOver || balanceConfig == null) return;

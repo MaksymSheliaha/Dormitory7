@@ -1,5 +1,10 @@
 using System;
 using System.Collections.Generic;
+using Dormitory7.Data;
+using Dormitory7.Features.Quests;
+using Dormitory7.NPC;
+using Dormitory7.Player;
+using Dormitory7.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -52,6 +57,8 @@ namespace Dormitory7.Core
         public string EndStateMessage { get; private set; } = "";
         public DaySummaryData LastDaySummary { get; private set; }
         public bool IsAnyQteActive => _activeQteCancelHandler != null;
+        public bool HasCheckpoint => _checkpoint != null;
+        public bool WeekRequirementsMissed { get; private set; }
 
         public event Action<GameState, string> OnStateChanged;
         public event Action<DaySummaryData> OnDaySummaryShown;
@@ -59,6 +66,9 @@ namespace Dormitory7.Core
         private InputAction _pauseAction;
         private InputAction _smartphoneAction;
         private Action _activeQteCancelHandler;
+        private WeekCheckpoint _checkpoint;
+        private QuickInventory _inventory;
+        private SceneCheckpointItems _sceneItems;
 
         public void RegisterActiveQte(Action onCancel)
         {
@@ -117,7 +127,10 @@ namespace Dormitory7.Core
             if (statsManager != null)
                 statsManager.OnGameOver += HandleGameOver;
             if (dayTimeController != null)
+            {
                 dayTimeController.OnWeekCompleted += HandleWeekCompleted;
+                dayTimeController.OnDaySummaryReady += SaveMorning;
+            }
         }
 
         private void OnDisable()
@@ -127,7 +140,10 @@ namespace Dormitory7.Core
             if (statsManager != null)
                 statsManager.OnGameOver -= HandleGameOver;
             if (dayTimeController != null)
+            {
                 dayTimeController.OnWeekCompleted -= HandleWeekCompleted;
+                dayTimeController.OnDaySummaryReady -= SaveMorning;
+            }
         }
 
         private void OnDestroy()
@@ -150,6 +166,13 @@ namespace Dormitory7.Core
         {
             bool openMenu = startInMainMenu && !_skipMainMenuOnNextLoad;
             _skipMainMenuOnNextLoad = false;
+            _inventory = FindAnyObjectByType<QuickInventory>();
+            if (_inventory != null && statsManager != null && dayTimeController != null && QuestManager.Instance != null)
+            {
+                _sceneItems = new SceneCheckpointItems();
+                if (openMenu)
+                    _checkpoint = WeekCheckpoint.Read(statsManager.Config.daysInWeek);
+            }
             SetState(openMenu ? GameState.MainMenu : GameState.Playing, "");
         }
 
@@ -200,7 +223,62 @@ namespace Dormitory7.Core
 
         public void BeginGameplay()
         {
+            ClearCheckpoint();
             SetState(GameState.Playing, "");
+        }
+
+        public void ContinueFromCheckpoint()
+        {
+            if (CurrentState != GameState.MainMenu || _checkpoint == null) return;
+
+            var catalog = Resources.Load<CheckpointItemCatalog>("CheckpointItemCatalog");
+            if (catalog == null)
+            {
+                Debug.LogError("Dorm7 checkpoint item catalog is missing.");
+                return;
+            }
+
+            _sceneItems.RestoreConsumed(_checkpoint.consumedSceneItems);
+            _inventory.RestoreCheckpoint(_checkpoint, _sceneItems, catalog);
+            statsManager.RestoreCheckpoint(_checkpoint);
+            QuestManager.Instance.RestoreCheckpoint(_checkpoint);
+            FindAnyObjectByType<KomendantAI>()?.RestoreBribesUsed(_checkpoint.bribesUsed);
+            FindAnyObjectByType<GymBossAI>()?.RestoreLastArmWrestleDay(_checkpoint.lastArmWrestleDay);
+            dayTimeController.RestoreMorning(_checkpoint.day);
+            SetState(GameState.Playing, "");
+        }
+
+        private void SaveMorning(int finishedDay, int nextDay, string note)
+        {
+            if (_sceneItems == null || statsManager.IsGameOver) return;
+
+            var checkpoint = new WeekCheckpoint
+            {
+                day = nextDay,
+                bribesUsed = FindAnyObjectByType<KomendantAI>()?.BribesUsedThisWeek ?? 0,
+                lastArmWrestleDay = FindAnyObjectByType<GymBossAI>()?.LastArmWrestleDay ?? -10,
+                consumedSceneItems = _sceneItems.CaptureConsumed()
+            };
+            statsManager.CaptureCheckpoint(checkpoint);
+            QuestManager.Instance.CaptureCheckpoint(checkpoint);
+            _inventory.CaptureCheckpoint(checkpoint, _sceneItems);
+
+            try
+            {
+                checkpoint.Write();
+                _checkpoint = checkpoint;
+            }
+            catch (PlayerPrefsException exception)
+            {
+                Debug.LogWarning($"Dorm7 checkpoint could not be saved: {exception.Message}");
+                HudController.Instance?.ShowToast("Не вдалося зберегти прогрес.");
+            }
+        }
+
+        private void ClearCheckpoint()
+        {
+            WeekCheckpoint.Clear();
+            _checkpoint = null;
         }
 
         public void ShowDaySummary(DaySummaryData data)
@@ -233,11 +311,25 @@ namespace Dormitory7.Core
 
         private void HandleGameOver(GameOverReason reason, string message)
         {
+            ClearCheckpoint();
             SetState(GameState.GameOver, message);
         }
 
         private void HandleWeekCompleted()
         {
+            ClearCheckpoint();
+            var missed = QuestManager.Instance?.GetMissedWeeklyQuestTitles();
+            bool hasPositiveRespect = statsManager != null && statsManager.Respect > 0f;
+            if (missed == null || missed.Count > 0 || !hasPositiveRespect)
+            {
+                WeekRequirementsMissed = true;
+                string message = missed == null ? "Тижневі завдання недоступні." :
+                    missed.Count > 0 ? $"Не виконано тижневі завдання — {string.Join(", ", missed)}." : "";
+                if (!hasPositiveRespect)
+                    message += " Для перемоги Респект має бути вищим за нуль.";
+                SetState(GameState.GameOver, message.Trim());
+                return;
+            }
             SetState(GameState.Victory, "Тиждень закрито! Ви вижили у Гуртожитку №7.");
         }
 
@@ -262,6 +354,7 @@ namespace Dormitory7.Core
 
         public void RestartScene()
         {
+            ClearCheckpoint();
             _skipMainMenuOnNextLoad = true;
             Time.timeScale = 1f;
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
