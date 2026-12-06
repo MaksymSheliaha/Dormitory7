@@ -34,6 +34,8 @@ namespace Dormitory7.Features.Repairs
         [SerializeField] private HazardType hazardType = HazardType.PipeBurst;
         [SerializeField] private bool startBroken = true;
         [SerializeField] private GameObject brokenEffectVisual;
+        [SerializeField] private Transform toiletFill;
+        [SerializeField] private Transform toiletSpill;
         [SerializeField] private GameObject tempTapeVisual;
         [SerializeField] private Light[] affectedLights;
 
@@ -54,6 +56,11 @@ namespace Dormitory7.Features.Repairs
         private float[] _originalLightIntensities;
         private AudioSource _hazardLoopAudio;
         private float _holdSfxCooldown;
+        private Vector3 _toiletFillRest;
+        private Vector3 _toiletSpillScale;
+        private float _toiletWaterLevel;
+        private Renderer[] _toiletWater;
+        private MaterialPropertyBlock _toiletWaterColor;
 
         private InputAction _qteHitAction;
         private InputAction _qteCancelAction;
@@ -62,6 +69,14 @@ namespace Dormitory7.Features.Repairs
         {
             if (balanceConfig == null)
                 balanceConfig = ScriptableObject.CreateInstance<BalanceConfig>();
+
+            if (toiletFill != null && toiletSpill != null)
+            {
+                _toiletFillRest = toiletFill.localPosition;
+                _toiletSpillScale = toiletSpill.localScale;
+                _toiletWater = brokenEffectVisual.GetComponentsInChildren<Renderer>(true);
+                _toiletWaterColor = new MaterialPropertyBlock();
+            }
 
             _qteHitAction = new InputAction("RepairHit", InputActionType.Button);
             _qteHitAction.AddBinding("<Mouse>/leftButton");
@@ -176,6 +191,9 @@ namespace Dormitory7.Features.Repairs
             {
                 UpdateRepairQte();
             }
+
+            if (toiletFill != null && brokenEffectVisual.activeSelf)
+                AnimateToiletOverflow();
         }
 
         public void TriggerBreakdown(bool silent = false)
@@ -198,7 +216,7 @@ namespace Dormitory7.Features.Repairs
             SetState(HazardState.Broken);
 
             // Visual foamy swell on OverflowVisual
-            if (brokenEffectVisual != null)
+            if (brokenEffectVisual != null && toiletFill == null)
             {
                 brokenEffectVisual.transform.localScale = new Vector3(1.55f, 2.2f, 1.55f);
                 var rend = brokenEffectVisual.GetComponentInChildren<Renderer>(true);
@@ -253,7 +271,15 @@ namespace Dormitory7.Features.Repairs
         {
             State = newState;
             bool showBroken = newState == HazardState.Broken || newState == HazardState.Repairing;
-            if (brokenEffectVisual != null)
+            if (toiletFill != null)
+            {
+                if (newState == HazardState.Broken)
+                    _toiletWaterLevel = 1f;
+                brokenEffectVisual.SetActive(showBroken || _toiletWaterLevel > 0f);
+                UpdateToiletWaterColor();
+                UpdateToiletWaterSurface();
+            }
+            else if (brokenEffectVisual != null)
                 brokenEffectVisual.SetActive(showBroken);
 
             if (tempTapeVisual != null)
@@ -275,9 +301,38 @@ namespace Dormitory7.Features.Repairs
 
         private void AnimateBrokenVisual()
         {
-            if (brokenEffectVisual == null) return;
+            if (brokenEffectVisual == null || toiletFill != null) return;
             float pulse = 0.85f + 0.25f * Mathf.Sin(Time.time * 12f);
             brokenEffectVisual.transform.localScale = Vector3.one * pulse;
+        }
+
+        private void AnimateToiletOverflow()
+        {
+            float target = IsBroken ? 1f - RepairProgress : 0f;
+            if (State == HazardState.Broken) target = 1f;
+            _toiletWaterLevel = Mathf.MoveTowards(_toiletWaterLevel, target, Time.deltaTime * 1.8f);
+            UpdateToiletWaterSurface();
+            if (!IsBroken && _toiletWaterLevel == 0f)
+                brokenEffectVisual.SetActive(false);
+        }
+
+        private void UpdateToiletWaterSurface()
+        {
+            toiletFill.localPosition = _toiletFillRest - Vector3.up * (0.09f * (1f - _toiletWaterLevel));
+            float spillAmount = Mathf.InverseLerp(0.65f, 1f, _toiletWaterLevel);
+            toiletSpill.gameObject.SetActive(spillAmount > 0f);
+            toiletSpill.localScale = _toiletSpillScale * Mathf.Max(0.01f, spillAmount);
+        }
+
+        private void UpdateToiletWaterColor()
+        {
+            foreach (var water in _toiletWater)
+            {
+                var color = IsYeastFoamSabotaged ? new Color(0.73f, 0.65f, 0.48f) : water.sharedMaterial.color;
+                water.GetPropertyBlock(_toiletWaterColor);
+                _toiletWaterColor.SetColor("_BaseColor", color);
+                water.SetPropertyBlock(_toiletWaterColor);
+            }
         }
 
         public string GetHazardDisplayName()
@@ -318,6 +373,7 @@ namespace Dormitory7.Features.Repairs
             return hazardType switch
             {
                 HazardType.PipeBurst => GetPipePrompt(context),
+                HazardType.CloggedToilet when context.IsCarryingTwoHanded => "Звільніть руки, щоб скористатися вантузом",
                 HazardType.CloggedToilet => HasTool(context, "plunger")
                     ? "[E] Прочистити унітаз вантузом (QTE)"
                     : "Унітаз забитий! Знайдіть Вантуз.",
@@ -358,7 +414,7 @@ namespace Dormitory7.Features.Repairs
             return hazardType switch
             {
                 HazardType.PipeBurst => HasTool(context, "wrench") || HasTool(context, "blue_tape"),
-                HazardType.CloggedToilet => HasTool(context, "plunger"),
+                HazardType.CloggedToilet => !context.IsCarryingTwoHanded && HasTool(context, "plunger"),
                 HazardType.ElectricalPanelTrip => true,
                 _ => false
             };
@@ -384,9 +440,13 @@ namespace Dormitory7.Features.Repairs
 
         public void BeginRepairQte(PlayerContext context, bool temporaryTape)
         {
+            if (hazardType == HazardType.CloggedToilet && context.Inventory != null &&
+                !context.Inventory.TryEquipSmallTool("plunger"))
+                return;
             _activeRepairCtx = context;
             _isTemporaryTapeRepair = temporaryTape;
             RepairProgress = 0f;
+            _holdSfxCooldown = 0f;
             _qteCursor = 0.1f;
             _qteDir = 1f;
 
@@ -402,6 +462,11 @@ namespace Dormitory7.Features.Repairs
 
         private void UpdateRepairQte()
         {
+            if (hazardType == HazardType.CloggedToilet)
+            {
+                var mouth = toiletFill != null ? toiletFill.parent : transform;
+                _activeRepairCtx.Inventory?.PlayPlungerStroke(mouth.position);
+            }
             float strengthMult = _stats != null ? _stats.StrengthSpeedMultiplier : 1f;
 
             // Oscillate timing needle

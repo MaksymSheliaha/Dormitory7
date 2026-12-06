@@ -249,8 +249,8 @@ MonoBehaviour:
   hazardType: 1
   startBroken: 1
   brokenEffectVisual: {fileID: 494007753846956554}
-  toiletFill: {fileID: 0}
-  toiletSpill: {fileID: 0}
+  toiletFill: {fileID: 8721252490145700710}
+  toiletSpill: {fileID: 3506041585301459080}
   tempTapeVisual: {fileID: 0}
   affectedLights: []
 --- !u!1 &8108133652983053288
