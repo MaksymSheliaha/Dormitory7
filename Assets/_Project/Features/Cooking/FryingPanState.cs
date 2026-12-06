@@ -22,8 +22,11 @@ namespace Dormitory7.Features.Cooking
     {
         public static event Action<string> OnAnyMealCooked;
 
+        private const float FoodTossDuration = 0.48f;
+
         [SerializeField] private BalanceConfig balanceConfig;
         [SerializeField] private ItemDefinition hotPanDefinition;
+        [SerializeField] private Transform panVisual;
         [SerializeField] private GameObject foodVisual;
         [SerializeField] private GameObject cockroachFoodVisual;
         [SerializeField] private GameObject steamVisual;
@@ -44,10 +47,15 @@ namespace Dormitory7.Features.Cooking
             State == DishState.Ready;
 
         private DormStatsManager _stats;
-        private Renderer _foodRenderer;
-        private Renderer _cockroachFoodRenderer;
+        private Renderer[] _foodRenderers;
+        private Renderer[] _cockroachFoodRenderers;
         private WorldItem _worldItem;
         private AudioSource _sizzleAudio;
+        private float _tossTime = -1f;
+        private Pose _panRestPose;
+        private Pose _foodRestPose;
+        private Vector3 _foodPivot;
+        private Transform _tossedFood;
 
         private static readonly Color RawColor = new Color(0.90f, 0.84f, 0.56f, 1f);
         private static readonly Color CookingColor = new Color(0.88f, 0.68f, 0.28f, 1f);
@@ -61,9 +69,9 @@ namespace Dormitory7.Features.Cooking
                 balanceConfig = ScriptableObject.CreateInstance<BalanceConfig>();
             _worldItem = GetComponent<WorldItem>();
             if (foodVisual != null)
-                _foodRenderer = foodVisual.GetComponentInChildren<Renderer>(true);
+                _foodRenderers = foodVisual.GetComponentsInChildren<Renderer>(true);
             if (cockroachFoodVisual != null)
-                _cockroachFoodRenderer = cockroachFoodVisual.GetComponentInChildren<Renderer>(true);
+                _cockroachFoodRenderers = cockroachFoodVisual.GetComponentsInChildren<Renderer>(true);
 
             UpdateVisuals();
         }
@@ -108,6 +116,9 @@ namespace Dormitory7.Features.Cooking
 
         public void SetOnBurner(bool onBurner)
         {
+            if (!onBurner)
+                ResetFoodToss();
+
             IsOnActiveBurner = onBurner;
             if (onBurner && State == DishState.Raw)
             {
@@ -138,9 +149,83 @@ namespace Dormitory7.Features.Cooking
             State = DishState.Cooking;
             StageTimer = 0f;
             UpdateVisuals();
+            if (IsOnActiveBurner)
+            {
+                bool hasCockroach = IsCockroachDish && cockroachFoodVisual != null;
+                StartFoodToss(hasCockroach ? cockroachFoodVisual : foodVisual,
+                    hasCockroach ? _cockroachFoodRenderers : _foodRenderers);
+            }
             HudController.Instance?.ShowToast($"{CurrentDishName} перевернуто! Досмажується...");
             return true;
         }
+
+        private void StartFoodToss(GameObject visual, Renderer[] renderers)
+        {
+            if (visual == null || renderers == null || renderers.Length == 0) return;
+            _tossedFood = visual.transform;
+            _tossTime = 0f;
+            if (panVisual != null)
+                _panRestPose = new Pose(panVisual.localPosition, panVisual.localRotation);
+
+            Transform food = _tossedFood;
+            _foodRestPose = new Pose(food.localPosition, food.localRotation);
+            Bounds bounds = renderers[0].bounds;
+            foreach (var renderer in renderers)
+                bounds.Encapsulate(renderer.bounds);
+
+            // The imported mesh's pivot is off-center; flip around the visible food instead.
+            _foodPivot = Vector3.Scale(food.InverseTransformPoint(bounds.center), food.localScale);
+        }
+
+        private void UpdateFoodToss(float deltaTime)
+        {
+            if (_tossTime < 0f)
+                return;
+
+            _tossTime += deltaTime;
+            if (_tossTime >= FoodTossDuration)
+            {
+                ResetFoodToss();
+                return;
+            }
+
+            float progress = _tossTime / FoodTossDuration;
+            if (panVisual != null)
+            {
+                float lift = 0.055f * Mathf.Sin(Mathf.PI * progress);
+                float flick = 12f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(progress / 0.65f));
+                Vector3 offset = panVisual.parent.InverseTransformVector(transform.up * lift);
+                panVisual.SetLocalPositionAndRotation(
+                    _panRestPose.position + offset,
+                    _panRestPose.rotation * Quaternion.AngleAxis(-flick, Vector3.right));
+            }
+
+            Transform food = _tossedFood;
+            float flight = Mathf.InverseLerp(0.12f, 0.88f, progress);
+            float arc = 4f * flight * (1f - flight);
+            Vector3 travel = food.parent.InverseTransformVector(
+                transform.TransformDirection(new Vector3(0f, 0.16f, 0.035f) * arc));
+            Quaternion turn = Quaternion.AngleAxis(24f * arc, Vector3.up)
+                * Quaternion.AngleAxis(-50f * arc, Vector3.right);
+            Quaternion rotation = turn * _foodRestPose.rotation;
+            Vector3 pivotCompensation = (_foodRestPose.rotation * _foodPivot) - (rotation * _foodPivot);
+            food.SetLocalPositionAndRotation(_foodRestPose.position + travel + pivotCompensation, rotation);
+        }
+
+        private void ResetFoodToss()
+        {
+            if (_tossTime < 0f)
+                return;
+
+            _tossTime = -1f;
+            if (panVisual != null)
+                panVisual.SetLocalPositionAndRotation(_panRestPose.position, _panRestPose.rotation);
+            if (_tossedFood != null)
+                _tossedFood.SetLocalPositionAndRotation(_foodRestPose.position, _foodRestPose.rotation);
+            _tossedFood = null;
+        }
+
+        private void OnDisable() => ResetFoodToss();
 
         public float EatReadyDish()
         {
@@ -148,6 +233,7 @@ namespace Dormitory7.Features.Cooking
             float restore = IsCockroachDish
                 ? (balanceConfig != null ? balanceConfig.friedCockroachEnergyRestore : 10f)
                 : (balanceConfig != null ? balanceConfig.cookedMealEnergyRestore : 50f);
+            ResetFoodToss();
             State = DishState.Empty;
             IsCockroachDish = false;
             HasBeenFlipped = false;
@@ -159,6 +245,7 @@ namespace Dormitory7.Features.Cooking
 
         public void ClearDish()
         {
+            ResetFoodToss();
             State = DishState.Empty;
             IsCockroachDish = false;
             HasBeenFlipped = false;
@@ -192,6 +279,8 @@ namespace Dormitory7.Features.Cooking
         {
             if (!IsOnActiveBurner || balanceConfig == null) return;
             if (State == DishState.Empty) return;
+
+            UpdateFoodToss(deltaTime);
 
             if (State == DishState.Raw)
             {
@@ -263,6 +352,7 @@ namespace Dormitory7.Features.Cooking
 
         private void EnterBurnedState()
         {
+            ResetFoodToss();
             State = DishState.Burned;
             StageTimer = 0f;
             UpdateVisuals();
@@ -272,14 +362,14 @@ namespace Dormitory7.Features.Cooking
         private void UpdateVisuals()
         {
             bool showFood = State != DishState.Empty;
-            bool showCockroach = IsCockroachDish && cockroachFoodVisual != null;
+            bool useCockroachVisual = IsCockroachDish && cockroachFoodVisual != null;
             if (foodVisual != null)
-                foodVisual.SetActive(showFood && !showCockroach);
+                foodVisual.SetActive(showFood && !useCockroachVisual);
             if (cockroachFoodVisual != null)
-                cockroachFoodVisual.SetActive(showFood && showCockroach);
+                cockroachFoodVisual.SetActive(showFood && useCockroachVisual);
 
-            Renderer renderer = showCockroach ? _cockroachFoodRenderer : _foodRenderer;
-            if (showFood && renderer != null)
+            Renderer[] renderers = useCockroachVisual ? _cockroachFoodRenderers : _foodRenderers;
+            if (showFood && renderers != null && renderers.Length > 0)
             {
                 Color c = State switch
                 {
@@ -290,10 +380,16 @@ namespace Dormitory7.Features.Cooking
                     DishState.Burned => BurnedColor,
                     _ => RawColor
                 };
-                var mpb = new MaterialPropertyBlock();
-                renderer.GetPropertyBlock(mpb);
-                mpb.SetColor("_BaseColor", c);
-                renderer.SetPropertyBlock(mpb);
+                if (State != DishState.Burned)
+                    c = Color.Lerp(Color.white, c, 0.35f);
+
+                var block = new MaterialPropertyBlock();
+                foreach (var renderer in renderers)
+                {
+                    renderer.GetPropertyBlock(block);
+                    block.SetColor("_BaseColor", c);
+                    renderer.SetPropertyBlock(block);
+                }
             }
 
             if (steamVisual != null)
