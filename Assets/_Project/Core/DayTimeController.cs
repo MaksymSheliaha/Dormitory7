@@ -1,5 +1,7 @@
 using System;
 using Dormitory7.Data;
+using Dormitory7.NPC;
+using Dormitory7.UI;
 using UnityEngine;
 
 namespace Dormitory7.Core
@@ -69,7 +71,18 @@ namespace Dormitory7.Core
 
         public void ResetWeek()
         {
-            CurrentDay = 1;
+            SetMorning(1);
+        }
+
+        internal void RestoreMorning(int day)
+        {
+            SetMorning(day);
+            OnDayAdvanced?.Invoke(CurrentDay, "");
+        }
+
+        private void SetMorning(int day)
+        {
+            CurrentDay = day;
             CurrentHour = balanceConfig.dayStartHour;
             IsCurfewWarningTriggered = false;
             IsCurfewActive = false;
@@ -112,6 +125,16 @@ namespace Dormitory7.Core
         {
             if (IsWeekCompleted || balanceConfig == null) return;
 
+            if (!forcedByKomendant)
+            {
+                string roomViolation = FindAnyObjectByType<KomendantAI>()?.GetPendingRoom104Violation();
+                if (roomViolation != null)
+                {
+                    HudController.Instance?.ShowToast($"{roomViolation}. Приберіть перед сном або дочекайтеся огляду.");
+                    return;
+                }
+            }
+
             int finishedDay = CurrentDay;
 
             // GDD 5.6: If sleeping cleanly before 22:00 with Trash <= 50%, curfew inspection is skipped!
@@ -141,13 +164,7 @@ namespace Dormitory7.Core
                 return;
             }
 
-            CurrentDay++;
-            CurrentHour = balanceConfig.dayStartHour;
-            IsCurfewWarningTriggered = false;
-            IsCurfewActive = false;
-            _lastReportedMinute = -1;
-
-            BroadcastTimeIfChanged(force: true);
+            SetMorning(CurrentDay + 1);
             string summary = !string.IsNullOrEmpty(customSummary)
                 ? customSummary
                 : $"День {CurrentDay} — {CurrentDayFullName}. Сон відновив +{Mathf.RoundToInt(balanceConfig.sleepEnergyRestore)}% Енергії.";

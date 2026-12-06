@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Dormitory7.Audio;
 using Dormitory7.Core;
 using Dormitory7.Data;
+using Dormitory7.Features.Cockroaches;
 using Dormitory7.Features.Cooking;
 using Dormitory7.Features.Repairs;
 using Dormitory7.Interaction;
@@ -37,6 +38,7 @@ namespace Dormitory7.NPC
 
         public KomendantState State { get; private set; } = KomendantState.Waiting;
         public int BribesUsedThisWeek { get; private set; }
+        internal void RestoreBribesUsed(int count) => BribesUsedThisWeek = Mathf.Max(0, count);
         public float DangerLevel { get; private set; }
         public bool HasCheckedRoom104ThisPatrol { get; private set; }
         public bool IsFridayClimax => dayTimeController != null && dayTimeController.CurrentDay >= 5;
@@ -126,13 +128,13 @@ namespace Dormitory7.NPC
 
         protected override void OnNewDayStarted(int newDay)
         {
+            HasCheckedRoom104ThisPatrol = false;
             EnterWaitingState(warpHome: true);
         }
 
         public void EnterWaitingState(bool warpHome)
         {
             _reprimandIssuedTonight = false;
-            HasCheckedRoom104ThisPatrol = false;
             _sawPlayerEnterHiding = false;
             _bribeWindowTimer = 0f;
             _postBribeGraceTimer = 0f;
@@ -446,7 +448,11 @@ namespace Dormitory7.NPC
                 if (reached != null && reached.Zone == NpcZone.Room104)
                 {
                     HasCheckedRoom104ThisPatrol = true;
-                    EvaluateRoom104AndFloorTrash();
+                    string violation = GetRoom104Violation(reached.transform.position + EyeOffset);
+                    if (violation != null)
+                        IssueReprimand(violation);
+                    else if (statsManager != null && statsManager.Trash > balanceConfig.komendantTrashThreshold)
+                        IssueReprimand($"Критичний безлад на поверсі (Треш {Mathf.RoundToInt(statsManager.Trash)}%)");
                     if (State != KomendantState.Patrolling) return;
                 }
 
@@ -467,14 +473,46 @@ namespace Dormitory7.NPC
             MoveToWaypoint(_activeRoute[_routeIndex], EffectivePatrolSpeed);
         }
 
-        private void EvaluateRoom104AndFloorTrash()
-        {
-            if (_reprimandIssuedTonight || statsManager == null || balanceConfig == null) return;
+        private Vector3 EyeOffset => eyePoint != null ? eyePoint.position - transform.position : Vector3.up * 1.5f;
 
-            if (statsManager.Trash > balanceConfig.komendantTrashThreshold)
+        internal string GetPendingRoom104Violation()
+        {
+            if (HasCheckedRoom104ThisPatrol) return null;
+            var waypoint = NpcWaypoint.GetFirstInZone(NpcZone.Room104);
+            return waypoint != null ? GetRoom104Violation(waypoint.transform.position + EyeOffset) : null;
+        }
+
+        private string GetRoom104Violation(Vector3 inspectionOrigin)
+        {
+            foreach (var mess in FindObjectsByType<MessSpot>())
+                if (!mess.IsCleaned && IsPositionInsideRoom104(mess.transform.position))
+                    return "Бруд у кімнаті №104";
+
+            foreach (var item in WorldItem.AllWorldItems)
             {
-                IssueReprimand($"Критичний безлад на поверсі (Треш {Mathf.RoundToInt(statsManager.Trash)}% > 50%)");
+                if (item == null || item.IsHeld || item.Definition == null ||
+                    (item.Definition.tags & ItemTag.Contraband) == 0 ||
+                    !IsPositionInsideRoom104(item.transform.position))
+                    continue;
+
+                var itemCollider = item.GetComponentInChildren<Collider>();
+                Vector3 target = itemCollider != null ? itemCollider.bounds.center : item.transform.position;
+                Vector3 ray = target - inspectionOrigin;
+                bool blocked = false;
+                foreach (var hit in Physics.RaycastAll(inspectionOrigin, ray.normalized, ray.magnitude,
+                             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                {
+                    Transform hitTransform = hit.collider.transform;
+                    if (hitTransform.IsChildOf(transform) || hitTransform.IsChildOf(item.transform) ||
+                        (_playerTransform != null && hitTransform.IsChildOf(_playerTransform)))
+                        continue;
+                    blocked = true;
+                    break;
+                }
+                if (!blocked)
+                    return $"Заборонений предмет на виду в кімнаті №104 — {item.Definition.displayName}";
             }
+            return null;
         }
 
         private void FinishCurfewPatrol()

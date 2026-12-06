@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 829c6267c04349928faabdb9768ea293, type: 3}
+  m_Name: CheckpointItemCatalog
+  m_EditorClassIdentifier:
+  items:
+  - {fileID: 11400000, guid: 14fb0e0b771228142bb5cb7e5874c5ce, type: 2}
+  - {fileID: 11400000, guid: 25f8993c33efef04b9a0620092a2bfc2, type: 2}
+  - {fileID: 11400000, guid: 68014d82aafb2924a8738f57d07b4685, type: 2}
+  - {fileID: 11400000, guid: 458aa4b7100e28348bf93ae129b78e38, type: 2}
+  - {fileID: 11400000, guid: c2dc10f31b7f08f49a81150231d4f189, type: 2}
+  - {fileID: 11400000, guid: 9a3581d3dc16edf49820a86d451a27ac, type: 2}
+  - {fileID: 11400000, guid: cf21f3f882ec005478529dcf9055f80a, type: 2}
+  - {fileID: 11400000, guid: affd6587b518a694fb20d677a6c6a01a, type: 2}
+  - {fileID: 11400000, guid: bf8291605dd988e41b6fa80df28be93a, type: 2}
+  - {fileID: 11400000, guid: c457013a8e629de49847a5ab1bf8433c, type: 2}
+  - {fileID: 11400000, guid: 5b0d96b6c868d3e4e9f6098a2843d79f, type: 2}
+  - {fileID: 11400000, guid: 1cc4a35eeaa59a54a8a1a2695bbb1dad, type: 2}
+  - {fileID: 11400000, guid: 91fe3ebb2f7bdce42bdf119903a4f315, type: 2}
+  - {fileID: 11400000, guid: 8cc2be9843a86534abe0f56c4d3ba21f, type: 2}
+  - {fileID: 11400000, guid: a6f35f795d4c99a44b5afd1f4a58e170, type: 2}
+  - {fileID: 11400000, guid: 45b1608bb9d24464089b3cff9994bc48, type: 2}
+  - {fileID: 11400000, guid: 3a4a6010ecb16c742ac6b8ff783de9fd, type: 2}
+  - {fileID: 11400000, guid: 9dd44ca9a0066d94d870fb4bf558af20, type: 2}
+  - {fileID: 11400000, guid: 93b57a8f938aff242b1c0e5232ab647b, type: 2}
+  - {fileID: 11400000, guid: ec2b3a0536611ab4c8e97096cb401b05, type: 2}
+  - {fileID: 11400000, guid: 15f9410336f66854b8a37db7c2114522, type: 2}

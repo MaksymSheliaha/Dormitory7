@@ -60,6 +60,7 @@ namespace Dormitory7.UI
         [SerializeField] private Button endScreenMainMenuButton;
 
         private bool _syncingSliders;
+        private Button _mainContinueButton;
 
         private void Awake()
         {
@@ -145,6 +146,8 @@ namespace Dormitory7.UI
         private void HandleStateChanged(GameState state, string message)
         {
             if (mainMenuRoot != null) mainMenuRoot.SetActive(state == GameState.MainMenu);
+            if (state == GameState.MainMenu && gameStateManager.HasCheckpoint && _mainContinueButton == null)
+                AddContinueButton();
             if (weekIntroRoot != null) weekIntroRoot.SetActive(state == GameState.WeekIntro);
             if (pauseRoot != null) pauseRoot.SetActive(state == GameState.Paused);
             if (daySummaryRoot != null) daySummaryRoot.SetActive(state == GameState.DaySummary);
@@ -239,7 +242,9 @@ namespace Dormitory7.UI
         {
             if (endScreenTitleText != null)
             {
-                endScreenTitleText.text = "НАКАЗ ПРО ВИСЕЛЕННЯ";
+                endScreenTitleText.text = gameStateManager.WeekRequirementsMissed
+                    ? "ТИЖДЕНЬ НЕ ЗАКРИТО"
+                    : "НАКАЗ ПРО ВИСЕЛЕННЯ";
                 endScreenTitleText.color = new Color(0.95f, 0.28f, 0.24f, 1f);
             }
 
@@ -316,6 +321,31 @@ namespace Dormitory7.UI
         }
 
         private void OnStartClicked() => gameStateManager?.StartWeekIntro();
+
+        private void AddContinueButton()
+        {
+            if (mainStartButton == null) return;
+            var startRect = (RectTransform)mainStartButton.transform;
+            _mainContinueButton = Instantiate(mainStartButton, startRect.parent);
+            _mainContinueButton.name = "ContinueWeekButton";
+            _mainContinueButton.onClick = new Button.ButtonClickedEvent();
+            _mainContinueButton.onClick.AddListener(gameStateManager.ContinueFromCheckpoint);
+            _mainContinueButton.GetComponentInChildren<TextMeshProUGUI>().text = "Продовжити";
+            mainStartButton.GetComponentInChildren<TextMeshProUGUI>().text = "Нова гра";
+            _mainContinueButton.transform.SetSiblingIndex(startRect.GetSiblingIndex());
+
+            if (startRect.parent.GetComponent<LayoutGroup>() == null)
+            {
+                Canvas.ForceUpdateCanvases();
+                float buttonWidth = (startRect.rect.width - 12f) * 0.5f;
+                float offset = (buttonWidth + 12f) * 0.5f;
+                var continueRect = (RectTransform)_mainContinueButton.transform;
+                startRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, buttonWidth);
+                continueRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, buttonWidth);
+                startRect.anchoredPosition += Vector2.right * offset;
+                continueRect.anchoredPosition += Vector2.left * offset;
+            }
+        }
         private void OnToggleMainSettings()
         {
             if (mainSettingsContainer != null)

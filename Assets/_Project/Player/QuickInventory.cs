@@ -1,6 +1,7 @@
 using System;
 using Dormitory7.Core;
 using Dormitory7.Data;
+using Dormitory7.Features.Cooking;
 using Dormitory7.Interaction;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -416,6 +417,11 @@ namespace Dormitory7.Player
             if (def.carryType == ItemCarryType.TwoHandedCarry && _carriedTwoHandedItem != null) return false;
             if (def.carryType == ItemCarryType.SmallInventory && (_carriedTwoHandedItem != null || !HasFreeSmallSlot())) return false;
 
+            return TryPickUp(CreateWorldItem(def, visualScale));
+        }
+
+        private WorldItem CreateWorldItem(ItemDefinition def, Vector3 visualScale)
+        {
             GameObject go;
             if (def.worldPrefab != null)
             {
@@ -436,7 +442,68 @@ namespace Dormitory7.Player
             go.name = $"WorldItem_{def.itemId}";
             var worldItem = go.GetComponent<WorldItem>() ?? go.AddComponent<WorldItem>();
             worldItem.Initialize(def);
-            return TryPickUp(worldItem);
+            return worldItem;
+        }
+
+        internal void CaptureCheckpoint(WeekCheckpoint checkpoint, SceneCheckpointItems sceneItems)
+        {
+            checkpoint.activeSlot = _activeSlotIndex;
+            checkpoint.slots = new SavedItem[SlotCount];
+            for (int i = 0; i < SlotCount; i++)
+                checkpoint.slots[i] = CaptureItem(_slots[i], sceneItems);
+            checkpoint.carried = CaptureItem(_carriedTwoHandedItem, sceneItems);
+        }
+
+        private static SavedItem CaptureItem(WorldItem item, SceneCheckpointItems sceneItems)
+        {
+            if (item == null || item.Definition == null) return null;
+
+            var saved = new SavedItem
+            {
+                itemId = item.Definition.itemId,
+                sceneKey = sceneItems.GetKey(item),
+                scale = item.transform.localScale,
+                coolingRemaining = item.RemainingCoolingTime
+            };
+            if (item.TryGetComponent(out FryingPanState pan))
+                pan.CaptureCheckpoint(saved);
+            return saved;
+        }
+
+        internal void RestoreCheckpoint(WeekCheckpoint checkpoint, SceneCheckpointItems sceneItems, CheckpointItemCatalog catalog)
+        {
+            _activeSlotIndex = Mathf.Clamp(checkpoint.activeSlot, 0, SlotCount - 1);
+            for (int i = 0; i < SlotCount; i++)
+                _slots[i] = RestoreItem(checkpoint.slots[i], sceneItems, catalog);
+
+            _carriedTwoHandedItem = RestoreItem(checkpoint.carried, sceneItems, catalog);
+            if (_carriedTwoHandedItem != null)
+                _carriedTwoHandedItem.OnItemCooled += HandleCarriedItemCooled;
+            RefreshHeldVisuals();
+            OnInventoryChanged?.Invoke();
+        }
+
+        private WorldItem RestoreItem(SavedItem saved, SceneCheckpointItems sceneItems, CheckpointItemCatalog catalog)
+        {
+            if (saved == null || string.IsNullOrEmpty(saved.itemId)) return null;
+            WorldItem item = sceneItems.Find(saved.sceneKey);
+            ItemDefinition def = catalog.Find(saved.itemId);
+            if (def == null)
+            {
+                Debug.LogWarning($"Dorm7 checkpoint item definition missing: {saved.itemId}");
+                return null;
+            }
+
+            if (item == null)
+                item = CreateWorldItem(def, saved.scale);
+            else
+                item.Initialize(def);
+
+            item.transform.localScale = saved.scale;
+            item.RestoreCoolingTime(saved.coolingRemaining);
+            if (item.TryGetComponent(out FryingPanState pan))
+                pan.RestoreCheckpoint(saved);
+            return item;
         }
 
         public WorldItem DetachActiveItemForWorld()
