@@ -57,3 +57,11 @@ crashlytics-build.properties
 # Temporary agent/screenshot outputs outside Assets
 /AgentScripts/
 /Screenshots/
+
+# Personal 3D model inventory
+/3D_MODEL_INVENTORY.md
+
+# Local filesystem and audio editor metadata
+.DS_Store
+*.pkf
+*.pkf.meta
