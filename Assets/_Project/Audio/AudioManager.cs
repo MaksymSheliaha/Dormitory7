@@ -6,6 +6,18 @@ using UnityEngine;
 
 namespace Dormitory7.Audio
 {
+    public enum GymBossVoiceLine
+    {
+        GiftReceived,
+        MorningHandshake,
+        OtherHandshake,
+        FridayBenchStart,
+        ArmWrestlingCanceled,
+        ArmWrestlingPlayerWin,
+        ArmWrestlingBossWin,
+        FridayBenchWin
+    }
+
     public enum MusicZone
     {
         CorridorEerie = 0,
@@ -40,6 +52,15 @@ namespace Dormitory7.Audio
         [SerializeField] private AudioClip sfxReprimandStamp;
         [SerializeField] private AudioClip sfxHeartbeat;
         [SerializeField] private AudioClip sfxQuestComplete;
+
+        private AudioClip _voiceGiftReceived;
+        private AudioClip _voiceMorningHandshake;
+        private AudioClip _voiceOtherHandshake;
+        private AudioClip _voiceFridayBenchStart;
+        private AudioClip _voiceArmWrestlingCanceled;
+        private AudioClip _voiceArmWrestlingPlayerWin;
+        private AudioClip _voiceArmWrestlingBossWin;
+        private AudioClip _voiceFridayBenchWin;
 
         [Header("Zone & Tension Music Clips")]
         [SerializeField] private AudioClip musicCorridorEerie;
@@ -95,7 +116,20 @@ namespace Dormitory7.Audio
             }
             Instance = this;
 
+            LoadGymBossVoices();
             BuildAudioSources();
+        }
+
+        private void LoadGymBossVoices()
+        {
+            _voiceGiftReceived = Resources.Load<AudioClip>("GymBoss/Boss_GiftReceived");
+            _voiceMorningHandshake = Resources.Load<AudioClip>("GymBoss/Boss_HandshakeMorning");
+            _voiceOtherHandshake = Resources.Load<AudioClip>("GymBoss/Boss_HandshakeOtherTime");
+            _voiceFridayBenchStart = Resources.Load<AudioClip>("GymBoss/Boss_FridayBenchStart");
+            _voiceArmWrestlingCanceled = Resources.Load<AudioClip>("GymBoss/Boss_ArmWrestleCanceled");
+            _voiceArmWrestlingPlayerWin = Resources.Load<AudioClip>("GymBoss/Boss_ArmWrestlePlayerWin");
+            _voiceArmWrestlingBossWin = Resources.Load<AudioClip>("GymBoss/Boss_ArmWrestleBossWin");
+            _voiceFridayBenchWin = Resources.Load<AudioClip>("GymBoss/Boss_FridayBenchWin");
         }
 
         private void OnDestroy()
@@ -278,6 +312,27 @@ namespace Dormitory7.Audio
         public void PlayWrenchRepair(Vector3 pos) => PlayOneShot3D(sfxWrenchClank, pos, 0.85f, 1.5f, 15f, 0.08f);
         public void PlayBarbellClang(Vector3 pos) => PlayOneShot3D(sfxBarbellClang, pos, 0.90f, 2.0f, 18f, 0.06f);
         public void PlayBossHandshake(Vector3 pos) => PlayOneShot3D(sfxBossHandshake, pos, 1.0f, 2.2f, 20f, 0.04f);
+        public void PlayGymBossVoice(GymBossVoiceLine line, Vector3 pos)
+        {
+            PlayOneShot3D(GetGymBossVoiceClip(line), pos, 1f, 2.2f, 22f, 0f);
+        }
+
+        private AudioClip GetGymBossVoiceClip(GymBossVoiceLine line)
+        {
+            return line switch
+            {
+                GymBossVoiceLine.GiftReceived => _voiceGiftReceived,
+                GymBossVoiceLine.MorningHandshake => _voiceMorningHandshake,
+                GymBossVoiceLine.OtherHandshake => _voiceOtherHandshake,
+                GymBossVoiceLine.FridayBenchStart => _voiceFridayBenchStart,
+                GymBossVoiceLine.ArmWrestlingCanceled => _voiceArmWrestlingCanceled,
+                GymBossVoiceLine.ArmWrestlingPlayerWin => _voiceArmWrestlingPlayerWin,
+                GymBossVoiceLine.ArmWrestlingBossWin => _voiceArmWrestlingBossWin,
+                GymBossVoiceLine.FridayBenchWin => _voiceFridayBenchWin,
+                _ => null
+            };
+        }
+
         public void PlayDoorCreak(Vector3 pos) => PlayOneShot3D(sfxDoorCreak, pos, 0.65f, 1.2f, 12f, 0.08f);
         public void PlayReprimandStamp() => Play2D(sfxReprimandStamp, 0.95f, 1.0f);
         public void PlayQuestChime() => Play2D(sfxQuestComplete, 0.70f, 1.0f);

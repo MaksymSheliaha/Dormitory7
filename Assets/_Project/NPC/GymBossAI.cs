@@ -45,7 +45,6 @@ namespace Dormitory7.NPC
         private const float InteractionAnimEnterGraceSeconds = 0.35f;
         private const float InteractionAnimFallbackSeconds = 4.4f;
         private const float InteractionAnimMaxSeconds = 5.5f;
-
         public GymBossMood Mood { get; private set; } = GymBossMood.Neutral;
         public GymBossScheduleSlot CurrentSlot { get; private set; } = GymBossScheduleSlot.MorningShower;
         public bool GreetedToday { get; private set; }
@@ -122,6 +121,9 @@ namespace Dormitory7.NPC
                 HasCompletedFridayChallenge = true;
                 SetMood(GymBossMood.Pleased);
                 BeginInteractionAnimation(facePlayerOnce: true);
+                AudioManager.Instance?.PlayGymBossVoice(
+                    GymBossVoiceLine.FridayBenchWin,
+                    transform.position + Vector3.up * 1.3f);
                 OnFridayChallengeWon?.Invoke();
             }
         }
@@ -503,6 +505,9 @@ namespace Dormitory7.NPC
                     stats?.ModifyRespect(giftBonus);
                     SetMood(GymBossMood.Pleased);
                     BeginInteractionAnimation(ConsumeHash, ConsumeStateHash, facePlayerOnce: true);
+                    AudioManager.Instance?.PlayGymBossVoice(
+                        GymBossVoiceLine.GiftReceived,
+                        transform.position + Vector3.up * 1.3f);
                     OnGiftReceived?.Invoke(active, giftBonus);
                     HudController.Instance?.ShowToast(
                         $"Бос качалки: «Оце підгон — {giftName}! Повага, першокурсник!» (+{Mathf.RoundToInt(giftBonus)} Респекту)");
@@ -522,6 +527,9 @@ namespace Dormitory7.NPC
                 SetMood(GymBossMood.Pleased);
                 BeginInteractionAnimation(facePlayerOnce: true);
                 AudioManager.Instance?.PlayBossHandshake(transform.position + Vector3.up * 1.3f);
+                AudioManager.Instance?.PlayGymBossVoice(
+                    morningBonus ? GymBossVoiceLine.MorningHandshake : GymBossVoiceLine.OtherHandshake,
+                    transform.position + Vector3.up * 1.3f);
                 OnPlayerGreeted?.Invoke(morningBonus, gain);
 
                 string msg = morningBonus
@@ -538,6 +546,9 @@ namespace Dormitory7.NPC
                 if (bench != null)
                 {
                     BeginInteractionAnimation(facePlayerOnce: true);
+                    AudioManager.Instance?.PlayGymBossVoice(
+                        GymBossVoiceLine.FridayBenchStart,
+                        transform.position + Vector3.up * 1.3f);
                     HudController.Instance?.ShowToast("БОС КАЧАЛКИ: «П'ятничний екзамен! Покажи, на що здатен на жимі!»");
                     bench.StartBossChallenge(context);
                 }
@@ -583,6 +594,9 @@ namespace Dormitory7.NPC
         {
             if (!IsArmWrestlingActive) return;
             StopArmWrestleCleanly(resumeSchedule: true);
+            AudioManager.Instance?.PlayGymBossVoice(
+                GymBossVoiceLine.ArmWrestlingCanceled,
+                transform.position + Vector3.up * 1.3f);
             HudController.Instance?.ShowToast("Армреслінг скасовано. Бос усміхнувся: «Іншим разом!»");
         }
 
@@ -652,6 +666,9 @@ namespace Dormitory7.NPC
                 SetMood(GymBossMood.Pleased);
                 BeginInteractionAnimation(facePlayerOnce: false);
                 AudioManager.Instance?.PlayBossHandshake(transform.position + Vector3.up * 1.3f);
+                AudioManager.Instance?.PlayGymBossVoice(
+                    GymBossVoiceLine.ArmWrestlingPlayerWin,
+                    transform.position + Vector3.up * 1.3f);
                 HudController.Instance?.ShowToast(
                     $"ПЕРЕМОГА В АРМРЕСЛІНГУ! Ти поклав руку Боса качалки! (+{Mathf.RoundToInt(winResp)} Респекту)");
                 QuestManager.Instance?.AddChatMessage(
@@ -666,6 +683,9 @@ namespace Dormitory7.NPC
                 stats?.ModifyRespect(-loseResp);
                 stats?.ModifyEnergy(-loseEnergy);
                 BeginInteractionAnimation(facePlayerOnce: false);
+                AudioManager.Instance?.PlayGymBossVoice(
+                    GymBossVoiceLine.ArmWrestlingBossWin,
+                    transform.position + Vector3.up * 1.3f);
                 HudController.Instance?.ShowToast(
                     $"Бос поклав твою руку! (-{Mathf.RoundToInt(loseEnergy)}% Енергії, -{Mathf.RoundToInt(loseResp)} Респекту). Підкачай Силу на штанзі!");
             }
