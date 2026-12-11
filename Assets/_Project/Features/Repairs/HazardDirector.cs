@@ -21,8 +21,9 @@ namespace Dormitory7.Features.Repairs
 
         private void Awake()
         {
-            if (hazards == null || hazards.Count == 0)
-                hazards = new List<RepairableHazard>(FindObjectsByType<RepairableHazard>());
+            if (hazards == null)
+                hazards = new List<RepairableHazard>();
+
             if (dayTimeController == null)
                 dayTimeController = FindAnyObjectByType<DayTimeController>();
             if (balanceConfig == null)
@@ -32,6 +33,9 @@ namespace Dormitory7.Features.Repairs
                     ? stats.Config
                     : ScriptableObject.CreateInstance<BalanceConfig>();
             }
+
+            SetupAdditionalToiletHazards();
+            RegisterSceneHazards();
         }
 
         private void OnEnable()
@@ -105,6 +109,8 @@ namespace Dormitory7.Features.Repairs
 
         public RepairableHazard TriggerRandomWorkingHazard()
         {
+            RegisterSceneHazards();
+
             var candidates = new List<RepairableHazard>();
             for (int i = 0; i < hazards.Count; i++)
             {
@@ -125,6 +131,8 @@ namespace Dormitory7.Features.Repairs
 
         public int CountBrokenHazards()
         {
+            RegisterSceneHazards();
+
             int count = 0;
             for (int i = 0; i < hazards.Count; i++)
             {
@@ -132,6 +140,96 @@ namespace Dormitory7.Features.Repairs
                     count++;
             }
             return count;
+        }
+
+        private void RegisterSceneHazards()
+        {
+            // Treat the inspector list as a seed, not an allow-list. A partial list
+            // must not exclude additional toilet bowls or other scene hazards.
+            var sceneHazards = FindObjectsByType<RepairableHazard>();
+            for (int i = 0; i < sceneHazards.Length; i++)
+            {
+                var hazard = sceneHazards[i];
+                if (hazard != null && !hazards.Contains(hazard))
+                    hazards.Add(hazard);
+            }
+        }
+
+        private void SetupAdditionalToiletHazards()
+        {
+            const string toiletNamePrefix = "GenoaToilet_Stall";
+            RepairableHazard visualTemplate = null;
+            RepairableHazard[] existingHazards = FindObjectsByType<RepairableHazard>();
+            for (int i = 0; i < existingHazards.Length; i++)
+            {
+                var candidate = existingHazards[i];
+                if (candidate != null && candidate.Type == HazardType.CloggedToilet && candidate.HasToiletOverflowVisual)
+                {
+                    visualTemplate = candidate;
+                    break;
+                }
+            }
+
+            if (visualTemplate == null)
+                return;
+
+            Transform[] sceneTransforms = FindObjectsByType<Transform>();
+            for (int i = 0; i < sceneTransforms.Length; i++)
+            {
+                Transform toilet = sceneTransforms[i];
+                if (toilet == null ||
+                    !toilet.name.StartsWith(toiletNamePrefix, StringComparison.OrdinalIgnoreCase) ||
+                    (toilet.parent != null && toilet.parent.name.StartsWith(toiletNamePrefix, StringComparison.OrdinalIgnoreCase)) ||
+                    toilet.GetComponentInParent<RepairableHazard>() != null)
+                    continue;
+
+                Renderer[] renderers = toilet.GetComponentsInChildren<Renderer>(true);
+                if (renderers.Length == 0 ||
+                    !RepairableHazard.TryCreateAdditionalToiletHazard(toilet, visualTemplate, balanceConfig, out _))
+                    continue;
+
+                AddToiletSabotageCollider(toilet, renderers);
+            }
+        }
+
+        private static void AddToiletSabotageCollider(Transform toilet, Renderer[] renderers)
+        {
+            bool foundRenderer = false;
+            Bounds worldBounds = default;
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer renderer = renderers[i];
+                if (renderer == null) continue;
+
+                if (!foundRenderer)
+                {
+                    worldBounds = renderer.bounds;
+                    foundRenderer = true;
+                }
+                else
+                {
+                    worldBounds.Encapsulate(renderer.bounds);
+                }
+            }
+
+            if (!foundRenderer) return;
+
+            Vector3 min = worldBounds.min;
+            Vector3 max = worldBounds.max;
+            Bounds localBounds = new Bounds(toilet.InverseTransformPoint(min), Vector3.zero);
+            for (int corner = 1; corner < 8; corner++)
+            {
+                Vector3 worldCorner = new Vector3(
+                    (corner & 1) == 0 ? min.x : max.x,
+                    (corner & 2) == 0 ? min.y : max.y,
+                    (corner & 4) == 0 ? min.z : max.z);
+                localBounds.Encapsulate(toilet.InverseTransformPoint(worldCorner));
+            }
+
+            var trigger = toilet.gameObject.AddComponent<BoxCollider>();
+            trigger.isTrigger = true;
+            trigger.center = localBounds.center;
+            trigger.size = localBounds.size * 1.05f;
         }
 
     }

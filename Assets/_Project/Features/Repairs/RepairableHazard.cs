@@ -40,6 +40,7 @@ namespace Dormitory7.Features.Repairs
         [SerializeField] private Light[] affectedLights;
 
         public HazardType Type => hazardType;
+        public bool HasToiletOverflowVisual => brokenEffectVisual != null && toiletFill != null && toiletSpill != null;
         public HazardState State { get; private set; } = HazardState.Working;
         public float RepairProgress { get; private set; }
         public float TempPatchRemaining { get; private set; }
@@ -47,6 +48,60 @@ namespace Dormitory7.Features.Repairs
         public bool IsYeastFoamSabotaged { get; private set; }
 
         public static event Action<RepairableHazard, bool> OnAnyHazardRepaired;
+
+        public static bool TryCreateAdditionalToiletHazard(
+            Transform toilet,
+            RepairableHazard visualTemplate,
+            BalanceConfig config,
+            out RepairableHazard hazard)
+        {
+            hazard = null;
+            if (toilet == null || visualTemplate == null ||
+                !visualTemplate.HasToiletOverflowVisual ||
+                toilet.GetComponent<RepairableHazard>() != null)
+                return false;
+
+            Transform sourceVisual = visualTemplate.brokenEffectVisual.transform;
+            bool hasTargetBounds = TryGetLocalRendererBounds(toilet, null, out Bounds targetBounds);
+            bool hasSourceBounds = TryGetLocalRendererBounds(
+                visualTemplate.transform,
+                visualTemplate.brokenEffectVisual.transform,
+                out Bounds sourceBounds);
+            float sizeMultiplier = 1f;
+            if (hasTargetBounds && hasSourceBounds)
+            {
+                float targetWidth = Mathf.Max(targetBounds.size.x, targetBounds.size.z);
+                float sourceWidth = Mathf.Max(sourceBounds.size.x, sourceBounds.size.z);
+                if (sourceWidth > 0.001f)
+                    sizeMultiplier = Mathf.Clamp(targetWidth / sourceWidth, 0.35f, 3f);
+            }
+
+            var overflowVisual = Instantiate(visualTemplate.brokenEffectVisual, toilet, false);
+            overflowVisual.name = "ToiletOverflowVisual";
+            overflowVisual.transform.localPosition = hasTargetBounds ? targetBounds.center : sourceVisual.localPosition;
+            overflowVisual.transform.localRotation = sourceVisual.localRotation;
+            overflowVisual.transform.localScale = sourceVisual.localScale * sizeMultiplier;
+
+            Transform fill = overflowVisual.transform.Find("BowlFill");
+            Transform spill = overflowVisual.transform.Find("RimSpill");
+            if (fill == null || spill == null)
+            {
+                Destroy(overflowVisual);
+                return false;
+            }
+
+            if (hasTargetBounds && hasSourceBounds)
+            {
+                Vector3 sourceFillPosition = visualTemplate.transform.InverseTransformPoint(visualTemplate.toiletFill.position);
+                Vector3 sourceSpillPosition = visualTemplate.transform.InverseTransformPoint(visualTemplate.toiletSpill.position);
+                fill.position = toilet.TransformPoint(MapBoundsPosition(sourceFillPosition, sourceBounds, targetBounds));
+                spill.position = toilet.TransformPoint(MapBoundsPosition(sourceSpillPosition, sourceBounds, targetBounds));
+            }
+
+            hazard = toilet.gameObject.AddComponent<RepairableHazard>();
+            hazard.ConfigureAdditionalToilet(config, overflowVisual, fill, spill);
+            return true;
+        }
 
         private DormStatsManager _stats;
         private PlayerContext _activeRepairCtx;
@@ -61,9 +116,88 @@ namespace Dormitory7.Features.Repairs
         private float _toiletWaterLevel;
         private Renderer[] _toiletWater;
         private MaterialPropertyBlock _toiletWaterColor;
+        private bool _runtimeConfigured;
 
         private InputAction _qteHitAction;
         private InputAction _qteCancelAction;
+
+        private void ConfigureAdditionalToilet(
+            BalanceConfig config,
+            GameObject overflowVisual,
+            Transform fill,
+            Transform spill)
+        {
+            balanceConfig = config != null ? config : balanceConfig;
+            hazardType = HazardType.CloggedToilet;
+            startBroken = false;
+            brokenEffectVisual = overflowVisual;
+            toiletFill = fill;
+            toiletSpill = spill;
+
+            _toiletFillRest = toiletFill.localPosition;
+            _toiletSpillScale = toiletSpill.localScale;
+            _toiletWater = brokenEffectVisual.GetComponentsInChildren<Renderer>(true);
+            _toiletWaterColor = new MaterialPropertyBlock();
+            _runtimeConfigured = true;
+            SetState(HazardState.Working);
+        }
+
+        private static Vector3 MapBoundsPosition(Vector3 position, Bounds sourceBounds, Bounds targetBounds)
+        {
+            return new Vector3(
+                MapBoundsCoordinate(position.x, sourceBounds.min.x, sourceBounds.size.x, targetBounds.min.x, targetBounds.size.x),
+                MapBoundsCoordinate(position.y, sourceBounds.min.y, sourceBounds.size.y, targetBounds.min.y, targetBounds.size.y),
+                MapBoundsCoordinate(position.z, sourceBounds.min.z, sourceBounds.size.z, targetBounds.min.z, targetBounds.size.z));
+        }
+
+        private static float MapBoundsCoordinate(float value, float sourceMin, float sourceSize, float targetMin, float targetSize)
+        {
+            if (sourceSize <= 0.001f)
+                return targetMin + targetSize * 0.5f;
+
+            float normalizedPosition = (value - sourceMin) / sourceSize;
+            normalizedPosition = Mathf.Clamp(normalizedPosition, -0.25f, 1.25f);
+            return targetMin + normalizedPosition * targetSize;
+        }
+
+        private static bool TryGetLocalRendererBounds(Transform root, Transform excludedRoot, out Bounds bounds)
+        {
+            bounds = default;
+            if (root == null) return false;
+
+            Renderer[] renderers = root.GetComponentsInChildren<Renderer>(true);
+            bool foundRenderer = false;
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer renderer = renderers[i];
+                if (renderer == null ||
+                    (excludedRoot != null && (renderer.transform == excludedRoot || renderer.transform.IsChildOf(excludedRoot))))
+                    continue;
+
+                Bounds worldBounds = renderer.bounds;
+                Vector3 min = worldBounds.min;
+                Vector3 max = worldBounds.max;
+                for (int corner = 0; corner < 8; corner++)
+                {
+                    Vector3 worldCorner = new Vector3(
+                        (corner & 1) == 0 ? min.x : max.x,
+                        (corner & 2) == 0 ? min.y : max.y,
+                        (corner & 4) == 0 ? min.z : max.z);
+                    Vector3 localCorner = root.InverseTransformPoint(worldCorner);
+                    if (!foundRenderer)
+                    {
+                        bounds = new Bounds(localCorner, Vector3.zero);
+                        foundRenderer = true;
+                    }
+                    else
+                    {
+                        bounds.Encapsulate(localCorner);
+                    }
+                }
+            }
+
+            return foundRenderer;
+        }
 
         private void Awake()
         {
@@ -105,10 +239,13 @@ namespace Dormitory7.Features.Repairs
                     _originalLightIntensities[i] = affectedLights[i] != null ? affectedLights[i].intensity : 5.5f;
             }
 
-            if (startBroken)
-                TriggerBreakdown(silent: true);
-            else
-                SetState(HazardState.Working);
+            if (!_runtimeConfigured)
+            {
+                if (startBroken)
+                    TriggerBreakdown(silent: true);
+                else
+                    SetState(HazardState.Working);
+            }
 
             EnsureHazardAudioSource();
             UpdateHazardLoopAudio();
