@@ -104,6 +104,7 @@ namespace Dormitory7.Interaction
             _isConfirmOpen = true;
 
             _ctx.Controller?.SetMovementLocked(true);
+            _ctx.Controller?.SetLookLocked(true);
             _ctx.Inventory?.SetInputLocked(true);
             GameStateManager.Instance?.RegisterActiveQte(CloseConfirm);
 
@@ -122,6 +123,7 @@ namespace Dormitory7.Interaction
             GameStateManager.Instance?.UnregisterActiveQte(CloseConfirm);
 
             _ctx.Controller?.SetMovementLocked(false);
+            _ctx.Controller?.SetLookLocked(false);
             _ctx.Inventory?.SetInputLocked(false);
 
             bool isPlaying = GameStateManager.Instance == null || GameStateManager.Instance.CurrentState == GameState.Playing;

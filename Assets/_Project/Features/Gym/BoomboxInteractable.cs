@@ -88,6 +88,7 @@ namespace Dormitory7.Features.Gym
             _isMenuOpen = true;
 
             _ctx.Controller?.SetMovementLocked(true);
+            _ctx.Controller?.SetLookLocked(true);
             _ctx.Inventory?.SetInputLocked(true);
             GameStateManager.Instance?.RegisterActiveQte(CloseMenu);
 
@@ -106,6 +107,7 @@ namespace Dormitory7.Features.Gym
             GameStateManager.Instance?.UnregisterActiveQte(CloseMenu);
 
             _ctx.Controller?.SetMovementLocked(false);
+            _ctx.Controller?.SetLookLocked(false);
             _ctx.Inventory?.SetInputLocked(false);
 
             bool isPlaying = GameStateManager.Instance == null || GameStateManager.Instance.CurrentState == GameState.Playing;

@@ -22,6 +22,7 @@ namespace Dormitory7.Player
         private float _currentCameraY;
         private float _bobTimer;
         private bool _movementLocked;
+        private bool _lookLocked;
         private float _sensitivityMultiplier = 1f;
 
         public const string MouseSensPrefKey = "Dorm7_MouseSensMultiplier";
@@ -140,6 +141,9 @@ namespace Dormitory7.Player
 
         private void HandleLook()
         {
+            if (_lookLocked || Cursor.lockState != CursorLockMode.Locked)
+                return;
+
             Vector2 mouseDelta = _lookMouseAction.ReadValue<Vector2>() * (balanceConfig.mouseSensitivity * _sensitivityMultiplier);
             Vector2 padDelta = _lookGamepadAction.ReadValue<Vector2>() * (balanceConfig.gamepadLookSpeed * Time.deltaTime);
             Vector2 totalLook = mouseDelta + padDelta;
@@ -251,6 +255,11 @@ namespace Dormitory7.Player
                 IsSprinting = false;
                 _verticalVelocity = 0f;
             }
+        }
+
+        public void SetLookLocked(bool locked)
+        {
+            _lookLocked = locked;
         }
 
         public void EnterHiding(HidingSpotInteractable spot, Vector3 hidePosition, Quaternion hideRotation)
